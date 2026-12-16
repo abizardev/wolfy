@@ -1,0 +1,6 @@
+{
+  "name": "Worthful",
+  "description": "Personal finance manager to track cards, spending, bills, assets, savings goals, and net worth in one place.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

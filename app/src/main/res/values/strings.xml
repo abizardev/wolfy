@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Worthful</string>
+    <string name="tagline">Your money, in one place.</string>
+    <string name="demo_data_banner">Demo Data · Your data is safe</string>
+    <string name="turn_off">Turn off</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="nav_history">History</string>
+    <string name="nav_bills">Bills</string>
+    <string name="nav_assets">Assets</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_settings">Settings</string>
+</resources>
