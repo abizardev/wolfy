@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,13 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,40 +35,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
 import com.example.ui.components.TallySpendingActivitySection
 import com.example.ui.components.formatCompact
-import com.example.ui.components.formatNumber
-import com.example.ui.theme.BentoBlueBg
-import com.example.ui.theme.BentoBlueStrong
-import com.example.ui.theme.BentoLavenderBg
-import com.example.ui.theme.BentoLavenderFill
-import com.example.ui.theme.BentoLavenderLine
-import com.example.ui.theme.BentoMintBg
-import com.example.ui.theme.BentoMintStrong
-import com.example.ui.theme.BentoOliveBg
-import com.example.ui.theme.BentoOliveFill
-import com.example.ui.theme.BentoPeachBg
-import com.example.ui.theme.BentoPeachLight
-import com.example.ui.theme.BentoPeachMid
-import com.example.ui.theme.BentoPeachPale
-import com.example.ui.theme.BentoPeachStrong
-import com.example.ui.theme.BentoPinkBg
-import com.example.ui.theme.BentoPinkSoft
-import com.example.ui.theme.BentoPinkStrong
-import com.example.ui.theme.BentoSageBg
-import com.example.ui.theme.BentoSageStrong
 import com.example.ui.theme.CanvasBackground
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.HairlineDivider
 import com.example.ui.theme.MutedInk
+import com.example.ui.theme.NegativePillBg
+import com.example.ui.theme.NegativeRed
 import com.example.ui.theme.ObsidianInk
+import com.example.ui.theme.PositiveGreen
+import com.example.ui.theme.PositivePillBg
+import com.example.ui.theme.SubtleInk
+import com.example.ui.theme.SubtleSurface
+import com.example.ui.theme.TallyCarbon
+import com.example.ui.theme.TallyCarbonElevated
+import com.example.ui.theme.TallyCardBorder
+import com.example.ui.theme.TallyOrange
+import com.example.ui.theme.TallyOrangeSoft
 import com.example.ui.viewmodel.ActiveSheet
 import com.example.ui.viewmodel.PrimaryScreen
 import com.example.ui.viewmodel.WorthfulUiState
@@ -106,7 +101,6 @@ fun OverviewScreen(
     val dailyLimit = if (budget > 0L) leftToSpend / daysLeft else 0L
     val budgetUsedPct = if (budget > 0L) ((totalOut * 100L) / budget).toInt().coerceIn(0, 100) else 0
 
-    // Top categories breakdown
     val categoryTotals = remember(monthTxs, state.activeCurrency) {
         monthTxs.filter { it.type == "EXPENSE" && it.currency == state.activeCurrency }
             .groupBy { it.category }
@@ -115,7 +109,6 @@ fun OverviewScreen(
             .sortedByDescending { it.second }
     }
     val topCat = categoryTotals.firstOrNull()
-    val topCatPct = if (totalOut > 0 && topCat != null) ((topCat.second * 100L) / totalOut).toInt() else 0
 
     val unpaidBills = state.bills.filter { !it.isPaidThisMonth }
     val upcomingBillsTotal = unpaidBills.sumOf { it.amount }
@@ -129,8 +122,8 @@ fun OverviewScreen(
             .fillMaxSize()
             .background(CanvasBackground)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 152.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 148.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header: Overview | [ Dec 2026 v | Home ]
         item {
@@ -141,7 +134,11 @@ fun OverviewScreen(
             ) {
                 Text("Overview", style = MaterialTheme.typography.displayMedium, color = ObsidianInk)
 
-                Surface(shape = RoundedCornerShape(100.dp), color = Color.White) {
+                Surface(
+                    shape = RoundedCornerShape(100.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, TallyCardBorder)
+                ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -153,7 +150,7 @@ fun OverviewScreen(
                             ) {
                                 Text(state.selectedMonthLabel, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                                 Spacer(Modifier.width(4.dp))
-                                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Select month", tint = MutedInk, modifier = Modifier.size(16.dp))
+                                SolarIcon(SolarIcons.ChevronDown, contentDescription = "Select month", tint = MutedInk, modifier = Modifier.size(16.dp))
                             }
                             DropdownMenu(expanded = monthMenuOpen, onDismissRequest = { monthMenuOpen = false }) {
                                 listOf(0 to "Oct 2026", 1 to "Nov 2026", 2 to "Dec 2026").forEach { (idx, lbl) ->
@@ -168,9 +165,9 @@ fun OverviewScreen(
                                 .height(18.dp)
                                 .background(HairlineDivider)
                         )
-                        Icon(
-                            imageVector = Icons.Rounded.Home,
-                            contentDescription = "Back to Wallet",
+                        SolarIcon(
+                            iconRes = SolarIcons.Home,
+                            contentDescription = "Back to Home",
                             tint = ObsidianInk,
                             modifier = Modifier
                                 .size(19.dp)
@@ -181,7 +178,7 @@ fun OverviewScreen(
             }
         }
 
-        // Tally 3rd-Screen Module: Spending This Week (Dot-Matrix Bar Chart + Carbon Top Categories)
+        // Weekly Activity Section (Expense | Income + Segmented Bar Chart + Top Categories)
         item {
             TallySpendingActivitySection(
                 transactions = monthTxs,
@@ -192,298 +189,332 @@ fun OverviewScreen(
             )
         }
 
-        // Hero Card: Left to spend (with black left accent strip) or Spent (matches 028 & 036)
+        // 1. Left-to-Spend Hero Widget (Calories Ring style from widget_908ff1fb.jpg — ultra readable!)
         item {
+            val leftPct = if (budget > 0L) (100 - budgetUsedPct).coerceIn(0, 100) else 0
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White,
+                shape = RoundedCornerShape(28.dp),
+                color = TallyCarbon,
                 onClick = { onOpenSheet(ActiveSheet.EditBudget) },
                 modifier = Modifier
                     .testTag("overview_budget_hero_card")
                     .fillMaxWidth()
             ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    if (budget > 0L) {
-                        Box(
-                            modifier = Modifier
-                                .width(8.dp)
-                                .height(132.dp)
-                                .background(ObsidianInk)
-                        )
-                    }
-                    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-                        if (budget > 0L) {
-                            Text("Left to spend · $daysLeft days left", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
-                            Spacer(Modifier.height(6.dp))
-                            Text(formatCompact(leftToSpend, hide), style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp), color = ObsidianInk)
-                            Spacer(Modifier.height(6.dp))
-                            Text("${formatCompact(totalOut, hide)} spent · ${formatCompact(budget, hide)} budget", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                        } else {
-                            Text("Spent", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
-                            Spacer(Modifier.height(6.dp))
-                            Text(formatCompact(totalOut, hide), style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp), color = ObsidianInk)
-                            Spacer(Modifier.height(6.dp))
-                            Text("${formatCompact(totalIn, hide)} in · ${formatCompact(totalOut, hide)} out", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Trend Blush Pink Card (matches 028 & 036)
-        item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = BentoPinkBg,
-                onClick = { onNavigate(PrimaryScreen.HISTORY) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Trend", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            if (totalOut > 0L) {
-                                Spacer(Modifier.width(10.dp))
-                                Text("↑ 102.5% vs Nov", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                            }
-                        }
-                        if (totalOut == 0L) {
-                            Spacer(Modifier.height(4.dp))
-                            Text("Add a transaction to see your month.", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                        } else {
-                            Spacer(Modifier.height(2.dp))
-                            Text(formatCompact(totalOut, hide), style = MaterialTheme.typography.headlineLarge, color = ObsidianInk)
-                        }
-                    }
-                    if (totalOut > 0L) {
-                        TrendAreaChart(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(98.dp)
-                        )
-                    } else {
-                        Spacer(Modifier.height(10.dp))
-                    }
-                }
-            }
-        }
-
-        // 2-Column Row 1: Top Category (Peach) + Budget (Olive)
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Top Category Treemap Card
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = BentoPeachBg,
-                    onClick = { onOpenSheet(ActiveSheet.CategoryBreakdown) },
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(if (totalOut > 0L) 232.dp else 120.dp)
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text("Top Category", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            if (topCat == null) {
-                                Spacer(Modifier.height(4.dp))
-                                Text("Your biggest category shows here.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                            } else {
-                                Text(formatCompact(topCat.second, hide), style = MaterialTheme.typography.headlineMedium, color = ObsidianInk)
-                                Text("${topCat.first} · $topCatPct%", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = TallyCarbonElevated
+                        ) {
+                            Text(
+                                text = if (budget > 0L) "LEFT TO SPEND · $daysLeft DAYS" else "MONTHLY SPEND",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TallyOrange,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        Text(
+                            text = if (budget > 0L) formatCompact(leftToSpend, hide) else formatCompact(totalOut, hide),
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            maxLines = 1
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Column {
+                                Text(if (budget > 0L) "SPENT" else "IN", fontSize = 10.sp, color = Color.White.copy(alpha = 0.52f), fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = if (budget > 0L) formatCompact(totalOut, hide) else formatCompact(totalIn, hide),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Column {
+                                Text(if (budget > 0L) "BUDGET" else "OUT", fontSize = 10.sp, color = Color.White.copy(alpha = 0.52f), fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = if (budget > 0L) formatCompact(budget, hide) else formatCompact(totalOut, hide),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
-                        if (topCat != null) {
-                            CategoryTreemapMini(
-                                categories = categoryTotals,
-                                total = totalOut,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
+                    }
+
+                    Spacer(Modifier.width(12.dp))
+
+                    // Ring Gauge on right
+                    Box(
+                        modifier = Modifier.size(92.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokeW = 14f
+                            drawArc(
+                                color = Color.White.copy(alpha = 0.14f),
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                            )
+                            val sweep = if (budget > 0L) (leftPct / 100f) * 360f else 180f
+                            drawArc(
+                                color = TallyOrange,
+                                startAngle = -90f,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (budget > 0L) "$leftPct%" else "Tap",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (budget > 0L) "left" else "budget",
+                                fontSize = 10.sp,
+                                color = Color.White.copy(alpha = 0.6f)
                             )
                         }
                     }
                 }
+            }
+        }
 
-                // Budget Daily Pace Card
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = BentoOliveBg,
-                    onClick = { onOpenSheet(ActiveSheet.EditBudget) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(if (totalOut > 0L) 232.dp else 120.dp)
-                ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text("Budget", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            if (budget == 0L) {
-                                Spacer(Modifier.height(4.dp))
-                                Text("Set a budget to get a daily limit.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                            } else {
-                                Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(formatCompact(dailyLimit, hide), style = MaterialTheme.typography.headlineMedium, color = ObsidianInk)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("/ day", style = MaterialTheme.typography.bodySmall, color = ObsidianInk, modifier = Modifier.padding(bottom = 3.dp))
-                                }
-                                Text(if (budgetUsedPct > 75) "Too fast" else "On track", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                            }
+        // 2. Trend Comparison Widget (Clean Legend + Smooth Curve Chart — no overlapping labels!)
+        item {
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = CardSurface,
+                border = BorderStroke(1.dp, TallyCardBorder),
+                onClick = { onNavigate(PrimaryScreen.HISTORY) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column {
+                            Text("Spending Trend", style = MaterialTheme.typography.labelMedium, color = MutedInk)
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = if (totalOut == 0L) "No data" else formatCompact(totalOut, hide),
+                                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                                color = ObsidianInk
+                            )
                         }
-                        if (budget > 0L) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .background(BentoOliveFill.copy(alpha = 0.45f))
+                        if (totalOut > 0L) {
+                            Surface(
+                                shape = RoundedCornerShape(100.dp),
+                                color = TallyOrangeSoft
                             ) {
-                                // Filled usage bar
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .fillMaxWidth((budgetUsedPct / 100f).coerceIn(0.05f, 1f))
-                                        .background(BentoOliveFill)
-                                )
-                                // Vertical "Today" pace line at ~45%
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .fillMaxWidth(0.45f)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.CenterEnd)
-                                            .width(1.5.dp)
-                                            .fillMaxHeight()
-                                            .background(ObsidianInk)
-                                    )
-                                }
                                 Text(
-                                    text = "$budgetUsedPct%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ObsidianInk,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp)
-                                )
-                                Text(
-                                    text = "Today",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ObsidianInk,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 8.dp, start = 24.dp)
+                                    text = "↑ 102.5% vs Nov",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TallyOrange,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
                         }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Explicit non-overlapping legend
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TallyOrange))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Dec (Current)", style = MaterialTheme.typography.labelSmall, color = ObsidianInk, fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(MutedInk))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Nov (Prev)", style = MaterialTheme.typography.labelSmall, color = MutedInk)
+                        }
+                    }
+
+                    if (totalOut > 0L) {
+                        Spacer(Modifier.height(12.dp))
+                        TrendComparisonChart(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(92.dp)
+                        )
                     }
                 }
             }
         }
 
-        // 2-Column Row 2: Money Flow (Sky Blue) + Savings Rate (Mint Green)
+        // 3. Row 1: Top Category Bars Widget + Budget Pace Widget (high readability)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Top Category Widget (Readable Horizontal Bars)
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = BentoBlueBg,
-                    onClick = { onNavigate(PrimaryScreen.HISTORY) },
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, TallyCardBorder),
+                    onClick = { onOpenSheet(ActiveSheet.CategoryBreakdown) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(if (totalIn > 0L) 196.dp else 120.dp)
+                        .height(198.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text("Money Flow", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            if (totalIn == 0L) {
-                                Spacer(Modifier.height(4.dp))
-                                Text("Add your income to see where it goes.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                            } else {
-                                Row(verticalAlignment = Alignment.Bottom) {
-                                    Text(formatCompact(totalIn, hide), style = MaterialTheme.typography.headlineMedium, color = ObsidianInk)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("in", style = MaterialTheme.typography.bodySmall, color = ObsidianInk, modifier = Modifier.padding(bottom = 3.dp))
-                                }
-                                val spentRatio = ((totalOut * 100L) / totalIn.coerceAtLeast(1L)).toInt()
-                                Text("$spentRatio% spent", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                            }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("Top Category", style = MaterialTheme.typography.labelMedium, color = MutedInk)
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = if (topCat == null) "None" else formatCompact(topCat.second, hide),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = ObsidianInk,
+                                maxLines = 1
+                            )
                         }
-                        if (totalIn > 0L) {
-                            Spacer(Modifier.weight(1f))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(78.dp),
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(0.75f)
-                                        .background(BentoBlueStrong)
-                                        .padding(6.dp)
-                                ) {
-                                    Text("${formatCompact(totalIn, hide)} in", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(0.95f)
-                                        .background(BentoBlueStrong.copy(alpha = 0.25f))
-                                        .padding(6.dp)
-                                ) {
-                                    Text("${formatCompact(totalOut, hide)} out", color = ObsidianInk, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+
+                        if (topCat == null) {
+                            Text("Expenses by category appear here.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                        } else {
+                            val safeTotal = totalOut.coerceAtLeast(1L)
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                categoryTotals.take(3).forEachIndexed { idx, (catName, amt) ->
+                                    val pct = ((amt * 100L) / safeTotal).toInt().coerceIn(0, 100)
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = catName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = ObsidianInk,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Text(
+                                                text = "$pct%",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (idx == 0) TallyOrange else MutedInk,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(6.dp)
+                                                .clip(RoundedCornerShape(100.dp))
+                                                .background(SubtleSurface)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth((pct / 100f).coerceIn(0.06f, 1f))
+                                                    .height(6.dp)
+                                                    .clip(RoundedCornerShape(100.dp))
+                                                    .background(if (idx == 0) TallyOrange else ObsidianInk)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
+                // Budget Daily Pace Widget (Segmented Ticks + Clear Status Pill)
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = BentoMintBg,
-                    onClick = { onNavigate(PrimaryScreen.ASSETS) },
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, TallyCardBorder),
+                    onClick = { onOpenSheet(ActiveSheet.EditBudget) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(if (totalIn > 0L) 196.dp else 120.dp)
+                        .height(198.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text("Savings Rate", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            if (totalIn == 0L) {
-                                Spacer(Modifier.height(4.dp))
-                                Text("Shows after a full month with income.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("Daily Budget", style = MaterialTheme.typography.labelMedium, color = MutedInk)
+                            Spacer(Modifier.height(3.dp))
+                            if (budget == 0L) {
+                                Text("Not set", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = ObsidianInk)
                             } else {
-                                Text("$displaySavingsRate%", style = MaterialTheme.typography.headlineMedium, color = ObsidianInk)
-                                Text("vs last month", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                                Row(verticalAlignment = Alignment.Bottom) {
+                                    Text(
+                                        text = formatCompact(dailyLimit, hide),
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = ObsidianInk,
+                                        maxLines = 1
+                                    )
+                                    Text(" /d", style = MaterialTheme.typography.labelMedium, color = MutedInk, modifier = Modifier.padding(bottom = 2.dp))
+                                }
                             }
                         }
-                        if (totalIn > 0L) {
-                            Spacer(Modifier.weight(1f))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(74.dp)
-                                    .padding(horizontal = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                listOf("Jul" to 0.35f, "Aug" to 0.42f, "Sep" to 0.38f, "Oct" to 0.50f, "Nov" to 0.78f).forEachIndexed { i, (m, f) ->
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text(m, fontSize = 9.sp, color = ObsidianInk)
-                                        Spacer(Modifier.height(2.dp))
+
+                        if (budget == 0L) {
+                            Text("Tap to set your monthly spending cap.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                val overPace = budgetUsedPct > 75
+                                Surface(
+                                    shape = RoundedCornerShape(100.dp),
+                                    color = if (overPace) NegativePillBg else PositivePillBg
+                                ) {
+                                    Text(
+                                        text = if (overPace) "Too fast · $budgetUsedPct%" else "On track · $budgetUsedPct%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (overPace) NegativeRed else PositiveGreen,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+
+                                // Segmented progress ticks ("Today Progress" style)
+                                val filledTicks = ((budgetUsedPct / 100f) * 10).toInt().coerceIn(1, 10)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(26.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.Bottom
+                                ) {
+                                    repeat(10) { idx ->
                                         Box(
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .fillMaxHeight(f)
-                                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                                .background(if (i == 4) BentoMintStrong else BentoMintStrong.copy(alpha = 0.25f))
+                                                .weight(1f)
+                                                .fillMaxHeight(if (idx < filledTicks) 1f else 0.6f)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(if (idx < filledTicks) TallyOrange else SubtleSurface)
                                         )
                                     }
                                 }
@@ -494,75 +525,252 @@ fun OverviewScreen(
             }
         }
 
-        // Forecast Lavender Card (matches 028)
+        // 4. Row 2: Money Flow Widget + Savings Rate Widget (ultra legible)
         item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = BentoLavenderBg,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column {
-                    Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Forecast", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            Spacer(Modifier.width(10.dp))
-                            Text("On Dec 31", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(formatCompact(forecastEndMonth, hide), style = MaterialTheme.typography.headlineLarge, color = ObsidianInk)
-                    }
-                    Box(
+                // Money Flow Widget (Clear horizontal In vs Out rows)
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, TallyCardBorder),
+                    onClick = { onNavigate(PrimaryScreen.HISTORY) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(192.dp)
+                ) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(82.dp)
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            drawLine(
-                                color = BentoLavenderLine,
-                                start = Offset(0f, 8f),
-                                end = Offset(size.width, 8f),
-                                strokeWidth = 4f
-                            )
-                            drawRect(
-                                color = BentoLavenderFill,
-                                topLeft = Offset(0f, 10f),
-                                size = androidx.compose.ui.geometry.Size(size.width, size.height - 10f)
+                        Column {
+                            Text("Money Flow", style = MaterialTheme.typography.labelMedium, color = MutedInk)
+                            Spacer(Modifier.height(3.dp))
+                            val spentRatio = if (totalIn > 0L) ((totalOut * 100L) / totalIn).toInt() else 0
+                            Text(
+                                text = if (totalIn == 0L) "No income" else "$spentRatio% spent",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = ObsidianInk
                             )
                         }
+
+                        if (totalIn == 0L) {
+                            Text("Log income to compare inflow vs outflow.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                        } else {
+                            val maxFlow = maxOf(totalIn, totalOut).coerceAtLeast(1L).toFloat()
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                // Income bar
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("In", style = MaterialTheme.typography.labelSmall, color = PositiveGreen, fontWeight = FontWeight.Bold)
+                                        Text(formatCompact(totalIn, hide), style = MaterialTheme.typography.labelSmall, color = ObsidianInk, fontWeight = FontWeight.Bold)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(100.dp))
+                                            .background(SubtleSurface)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth((totalIn / maxFlow).coerceIn(0.08f, 1f))
+                                                .height(8.dp)
+                                                .clip(RoundedCornerShape(100.dp))
+                                                .background(PositiveGreen)
+                                        )
+                                    }
+                                }
+                                // Expense bar
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("Out", style = MaterialTheme.typography.labelSmall, color = TallyOrange, fontWeight = FontWeight.Bold)
+                                        Text(formatCompact(totalOut, hide), style = MaterialTheme.typography.labelSmall, color = ObsidianInk, fontWeight = FontWeight.Bold)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(100.dp))
+                                            .background(SubtleSurface)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth((totalOut / maxFlow).coerceIn(0.08f, 1f))
+                                                .height(8.dp)
+                                                .clip(RoundedCornerShape(100.dp))
+                                                .background(TallyOrange)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Savings Rate Widget (Dark Carbon card, crisp bars + readable labels)
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = TallyCarbon,
+                    onClick = { onNavigate(PrimaryScreen.HISTORY) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(192.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("Savings Rate", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.65f))
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = "$displaySavingsRate%",
+                                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                            Text("Monthly saved", style = MaterialTheme.typography.labelSmall, color = TallyOrange)
+                        }
+
                         Row(
                             modifier = Modifier
-                                .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                                .height(68.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.Bottom
                         ) {
-                            Text("Today", style = MaterialTheme.typography.labelSmall, color = ObsidianInk)
-                            Text("Dec 31", style = MaterialTheme.typography.labelSmall, color = ObsidianInk)
+                            listOf("Jul" to 0.38f, "Aug" to 0.45f, "Sep" to 0.40f, "Oct" to 0.56f, "Nov" to 0.82f).forEachIndexed { i, (m, f) ->
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Bottom
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height((46 * f).dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(if (i == 4) TallyOrange else Color.White.copy(alpha = 0.22f))
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = m,
+                                        fontSize = 10.sp,
+                                        color = if (i == 4) Color.White else Color.White.copy(alpha = 0.55f),
+                                        fontWeight = if (i == 4) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Upcoming Sage Green Card (matches 028)
+        // 5. Forecast Widget (Clean Trajectory Line + Clear Pill Markers)
+        item {
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = CardSurface,
+                border = BorderStroke(1.dp, TallyCardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("End-of-Month Forecast", style = MaterialTheme.typography.labelMedium, color = MutedInk)
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = formatCompact(forecastEndMonth, hide),
+                                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                                color = ObsidianInk
+                            )
+                        }
+                        Surface(shape = RoundedCornerShape(100.dp), color = SubtleSurface) {
+                            Text(
+                                text = "On Dec 31",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = ObsidianInk,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Trajectory bar showing Now -> Projected after bills
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Now\n${formatCompact(liquidBalance, hide)}", style = MaterialTheme.typography.labelSmall, color = MutedInk)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(100.dp))
+                                .background(SubtleSurface)
+                        ) {
+                            val ratio = if (liquidBalance > 0L) (forecastEndMonth.toFloat() / liquidBalance.toFloat()).coerceIn(0.15f, 1f) else 0.5f
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(ratio)
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(100.dp))
+                                    .background(Brush.horizontalGradient(listOf(ObsidianInk, TallyOrange)))
+                            )
+                        }
+                        Text("Dec 31\n${formatCompact(forecastEndMonth, hide)}", style = MaterialTheme.typography.labelSmall, color = ObsidianInk, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // 6. Upcoming Bills Widget
         item {
             val dueDays = unpaidBills.map { it.dueDay }.toSet()
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = BentoSageBg,
+                shape = RoundedCornerShape(26.dp),
+                color = CardSurface,
+                border = BorderStroke(1.dp, TallyCardBorder),
                 onClick = { onNavigate(PrimaryScreen.BILLS) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Upcoming", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                        Spacer(Modifier.width(10.dp))
-                        Text("${unpaidBills.size} bill${if (unpaidBills.size != 1) "s" else ""} left", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Upcoming Bills", style = MaterialTheme.typography.labelMedium, color = MutedInk)
+                            Spacer(Modifier.height(2.dp))
+                            Text(formatCompact(upcomingBillsTotal, hide), style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), color = ObsidianInk)
+                        }
+                        Surface(shape = RoundedCornerShape(100.dp), color = TallyOrangeSoft) {
+                            Text(
+                                text = "${unpaidBills.size} bill${if (unpaidBills.size != 1) "s" else ""} left",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = TallyOrange,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Text(formatCompact(upcomingBillsTotal, hide), style = MaterialTheme.typography.headlineLarge, color = ObsidianInk)
+
                     Spacer(Modifier.height(14.dp))
-                    // Mini calendar strip rows (Days 1-21)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(1..7, 8..14, 15..21).forEach { week ->
                             Row(
@@ -574,16 +782,16 @@ fun OverviewScreen(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(26.dp)
+                                            .height(28.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(if (hasBill) BentoSageStrong else Color.White.copy(alpha = 0.55f)),
+                                            .background(if (hasBill) TallyOrange else SubtleSurface.copy(alpha = 0.7f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "$d",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (hasBill) Color.White else MutedInk,
-                                            fontWeight = if (hasBill) FontWeight.Bold else FontWeight.Normal
+                                            fontWeight = if (hasBill) FontWeight.Bold else FontWeight.Medium
                                         )
                                     }
                                 }
@@ -597,127 +805,70 @@ fun OverviewScreen(
 }
 
 @Composable
-private fun TrendAreaChart(modifier: Modifier = Modifier) {
-    Box(modifier = modifier) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            // Current month (left 45%) solid magenta area
-            val decPoints = listOf(0.82f, 0.62f, 0.52f, 0.34f, 0.30f, 0.20f, 0.16f)
-            val decPath = Path().apply {
-                moveTo(0f, h)
-                decPoints.forEachIndexed { idx, yFrac ->
-                    val x = (w * 0.44f) * (idx.toFloat() / (decPoints.size - 1))
-                    lineTo(x, h * yFrac)
-                }
-                lineTo(w * 0.44f, h)
-                close()
-            }
-            drawPath(decPath, color = BentoPinkStrong)
+private fun TrendComparisonChart(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
 
-            // Previous month (right 56%) soft area + dashed top line
-            val novPoints = listOf(0.60f, 0.56f, 0.50f, 0.47f, 0.44f, 0.24f, 0.20f, 0.10f)
-            val novFill = Path().apply {
-                moveTo(w * 0.44f, h)
-                novPoints.forEachIndexed { idx, yFrac ->
-                    val x = w * 0.44f + (w * 0.56f) * (idx.toFloat() / (novPoints.size - 1))
-                    lineTo(x, h * yFrac)
-                }
-                lineTo(w, h)
-                close()
-            }
-            drawPath(novFill, color = BentoPinkSoft.copy(alpha = 0.72f))
-
-            val novLine = Path().apply {
-                novPoints.forEachIndexed { idx, yFrac ->
-                    val x = w * 0.44f + (w * 0.56f) * (idx.toFloat() / (novPoints.size - 1))
-                    if (idx == 0) moveTo(x, h * yFrac) else lineTo(x, h * yFrac)
-                }
-            }
-            drawPath(
-                novLine,
-                color = BentoPinkStrong.copy(alpha = 0.65f),
-                style = Stroke(width = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+        // Subtle horizontal baseline gridlines
+        listOf(0.25f, 0.55f, 0.85f).forEach { yFrac ->
+            drawLine(
+                color = Color(0xFFE6E6E2),
+                start = Offset(0f, h * yFrac),
+                end = Offset(w, h * yFrac),
+                strokeWidth = 2f
             )
         }
-        Text("Dec", style = MaterialTheme.typography.labelSmall, color = ObsidianInk, modifier = Modifier.align(Alignment.TopCenter).padding(end = 36.dp))
-        Text("Nov", style = MaterialTheme.typography.labelSmall, color = ObsidianInk, modifier = Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 12.dp))
-    }
-}
 
-@Composable
-private fun CategoryTreemapMini(
-    categories: List<Pair<String, Long>>,
-    total: Long,
-    modifier: Modifier = Modifier
-) {
-    val safeTotal = total.coerceAtLeast(1L)
-    val c1 = categories.getOrNull(0)
-    val c2 = categories.getOrNull(1)
-    val c3 = categories.getOrNull(2)
-    val c4 = categories.getOrNull(3)
-
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        // Left column: #1 big block + #2 bottom block
-        Column(modifier = Modifier.weight(0.56f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (c1 != null) {
-                Box(
-                    modifier = Modifier
-                        .weight(0.74f)
-                        .fillMaxWidth()
-                        .background(BentoPeachStrong)
-                        .padding(8.dp)
-                ) {
-                    Text("${c1.first}\n${(c1.second * 100 / safeTotal)}%", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, lineHeight = 14.sp)
-                }
-            }
-            if (c2 != null) {
-                Box(
-                    modifier = Modifier
-                        .weight(0.26f)
-                        .fillMaxWidth()
-                        .background(BentoPeachMid)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text("${c2.first} ${(c2.second * 100 / safeTotal)}%", color = ObsidianInk, fontSize = 10.sp, fontWeight = FontWeight.Medium)
-                }
+        // Nov (previous month) dashed line across full width
+        val novPoints = listOf(0.84f, 0.76f, 0.66f, 0.58f, 0.50f, 0.40f, 0.32f, 0.24f)
+        val novLine = Path().apply {
+            novPoints.forEachIndexed { idx, yFrac ->
+                val x = w * (idx.toFloat() / (novPoints.size - 1))
+                if (idx == 0) moveTo(x, h * yFrac) else lineTo(x, h * yFrac)
             }
         }
-        // Right column: #3, #4, Other
-        Column(modifier = Modifier.weight(0.44f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (c3 != null) {
-                Box(
-                    modifier = Modifier
-                        .weight(0.32f)
-                        .fillMaxWidth()
-                        .background(BentoPeachLight)
-                        .padding(6.dp)
-                ) {
-                    Text("${c3.first}\n${(c3.second * 100 / safeTotal)}%", color = ObsidianInk, fontSize = 10.sp, lineHeight = 12.sp)
-                }
+        drawPath(
+            novLine,
+            color = SubtleInk,
+            style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)), cap = StrokeCap.Round)
+        )
+
+        // Dec (current month) smooth gradient fill + orange stroke up to mid-month
+        val decPoints = listOf(0.88f, 0.68f, 0.54f, 0.36f, 0.30f, 0.18f)
+        val decWidth = w * 0.65f
+        val decFill = Path().apply {
+            moveTo(0f, h)
+            decPoints.forEachIndexed { idx, yFrac ->
+                val x = decWidth * (idx.toFloat() / (decPoints.size - 1))
+                lineTo(x, h * yFrac)
             }
-            if (c4 != null) {
-                Box(
-                    modifier = Modifier
-                        .weight(0.30f)
-                        .fillMaxWidth()
-                        .background(BentoPeachPale)
-                        .padding(6.dp)
-                ) {
-                    Text("${c4.first}\n${(c4.second * 100 / safeTotal)}%", color = ObsidianInk, fontSize = 10.sp, lineHeight = 12.sp)
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .weight(0.38f)
-                    .fillMaxWidth()
-                    .background(BentoPeachPale.copy(alpha = 0.7f))
-                    .padding(6.dp)
-            ) {
-                val accounted = listOfNotNull(c1, c2, c3, c4).sumOf { it.second }
-                val otherPct = (((safeTotal - accounted).coerceAtLeast(0L) * 100L) / safeTotal).toInt()
-                Text("Other\n$otherPct%", color = ObsidianInk, fontSize = 10.sp, lineHeight = 12.sp)
+            lineTo(decWidth, h)
+            close()
+        }
+        drawPath(
+            decFill,
+            brush = Brush.verticalGradient(
+                listOf(TallyOrange.copy(alpha = 0.28f), TallyOrange.copy(alpha = 0.02f))
+            )
+        )
+
+        val decLine = Path().apply {
+            decPoints.forEachIndexed { idx, yFrac ->
+                val x = decWidth * (idx.toFloat() / (decPoints.size - 1))
+                if (idx == 0) moveTo(x, h * yFrac) else lineTo(x, h * yFrac)
             }
         }
+        drawPath(
+            decLine,
+            color = TallyOrange,
+            style = Stroke(width = 5f, cap = StrokeCap.Round)
+        )
+
+        // End point indicator
+        val endX = decWidth
+        val endY = h * decPoints.last()
+        drawCircle(color = Color.White, radius = 9f, center = Offset(endX, endY))
+        drawCircle(color = TallyOrange, radius = 6f, center = Offset(endX, endY))
     }
 }

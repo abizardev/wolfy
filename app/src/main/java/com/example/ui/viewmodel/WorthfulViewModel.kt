@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class PrimaryScreen {
-    WALLET, HISTORY, BILLS, ASSETS, OVERVIEW, SETTINGS
+    WALLET, HISTORY, OVERVIEW, BILLS, SETTINGS
 }
 
 enum class WalletFilter(val label: String) {
@@ -48,6 +48,7 @@ enum class AssetsSubView(val label: String) {
 
 sealed interface ActiveSheet {
     data object None : ActiveSheet
+    data object QuickActions : ActiveSheet
     data class AddTransaction(val preselectedCardId: Long? = null, val editing: TransactionEntity? = null) : ActiveSheet
     data object QuickLogChat : ActiveSheet
     data object ScanReceipt : ActiveSheet
@@ -483,6 +484,13 @@ class WorthfulViewModel(application: Application) : AndroidViewModel(application
     // Settings
     fun setCardDetailsVisible(visible: Boolean) {
         viewModelScope.launch { repository.setCardDetailsVisible(visible) }
+    }
+
+    fun setAutoLogBankPayments(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setAutoLogBankPayments(enabled)
+            showMessage(if (enabled) "Auto-log bank payments active" else "Auto-log bank payments paused")
+        }
     }
 
     fun setAppLock(enabled: Boolean, pin: String? = null, method: String? = null) {

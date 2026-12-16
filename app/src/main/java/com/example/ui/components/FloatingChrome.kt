@@ -1,17 +1,12 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,51 +21,46 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.EventNote
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.ShoppingCart
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.screens.SheetCircleIcon
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.HairlineDivider
 import com.example.ui.theme.MutedInk
 import com.example.ui.theme.ObsidianInk
 import com.example.ui.theme.PrimaryButtonDark
-import com.example.ui.theme.TallyCarbon
+import com.example.ui.theme.SubtleSurface
 import com.example.ui.theme.TallyCardBorder
 import com.example.ui.theme.TallyOrange
 import com.example.ui.viewmodel.ActiveSheet
 import com.example.ui.viewmodel.PrimaryScreen
 
 enum class OpenDockMenu {
-    NONE, LEFT_SECTIONS, PLUS_ACTIONS, RIGHT_UTILITY
+    NONE
 }
+
+private data class DockNavItem(
+    val screen: PrimaryScreen,
+    val label: String,
+    @DrawableRes val iconRes: Int,
+    val tag: String
+)
 
 @Composable
 fun WorthfulFloatingDockOverlay(
@@ -83,207 +73,57 @@ fun WorthfulFloatingDockOverlay(
     onTurnOffDemo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val leftIcon = when (currentScreen) {
-        PrimaryScreen.HISTORY -> Icons.Rounded.ShoppingCart
-        PrimaryScreen.BILLS -> Icons.Rounded.EventNote
-        PrimaryScreen.ASSETS -> Icons.Rounded.Work
-        else -> Icons.Rounded.CreditCard
+    // 5-tab white capsule pill bar (Assets removed; Dashboard uses Home icon)
+    val navItems = remember {
+        listOf(
+            DockNavItem(
+                screen = PrimaryScreen.WALLET,
+                label = "Home",
+                iconRes = SolarIcons.Home,
+                tag = "nav_menu_wallet"
+            ),
+            DockNavItem(
+                screen = PrimaryScreen.HISTORY,
+                label = "History",
+                iconRes = SolarIcons.History,
+                tag = "nav_menu_history"
+            ),
+            DockNavItem(
+                screen = PrimaryScreen.OVERVIEW,
+                label = "Overview",
+                iconRes = SolarIcons.PieChart,
+                tag = "nav_menu_overview"
+            ),
+            DockNavItem(
+                screen = PrimaryScreen.BILLS,
+                label = "Bills",
+                iconRes = SolarIcons.Bill,
+                tag = "nav_menu_bills"
+            ),
+            DockNavItem(
+                screen = PrimaryScreen.SETTINGS,
+                label = "Settings",
+                iconRes = SolarIcons.Settings,
+                tag = "nav_menu_settings"
+            )
+        )
     }
-    val rightIcon = if (currentScreen == PrimaryScreen.SETTINGS) {
-        Icons.Rounded.Settings
-    } else {
-        Icons.Rounded.GridView
-    }
-    val isLeftSectionActive = currentScreen in listOf(
-        PrimaryScreen.WALLET,
-        PrimaryScreen.HISTORY,
-        PrimaryScreen.BILLS,
-        PrimaryScreen.ASSETS
-    )
-    val isRightUtilityActive = currentScreen in listOf(
-        PrimaryScreen.OVERVIEW,
-        PrimaryScreen.SETTINGS
-    )
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Scrim when any dock menu is expanded
-        AnimatedVisibility(
-            visible = openMenu != OpenDockMenu.NONE,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.14f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { onOpenMenuChange(OpenDockMenu.NONE) }
-            )
-        }
-
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Left Speed-Dial Menu (Assets, Bills, History, Wallet)
-            AnimatedVisibility(
-                visible = openMenu == OpenDockMenu.LEFT_SECTIONS,
-                enter = fadeIn() + slideInVertically(spring()) { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 }
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(bottom = 14.dp)
-                        .width(220.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    SpeedDialRow(
-                        icon = Icons.Rounded.Work,
-                        label = "Assets",
-                        isSelected = currentScreen == PrimaryScreen.ASSETS,
-                        tag = "nav_menu_assets",
-                        onClick = {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onNavigate(PrimaryScreen.ASSETS)
-                        }
-                    )
-                    SpeedDialRow(
-                        icon = Icons.Rounded.EventNote,
-                        label = "Bills",
-                        isSelected = currentScreen == PrimaryScreen.BILLS,
-                        tag = "nav_menu_bills",
-                        onClick = {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onNavigate(PrimaryScreen.BILLS)
-                        }
-                    )
-                    SpeedDialRow(
-                        icon = Icons.Rounded.ShoppingCart,
-                        label = "History",
-                        isSelected = currentScreen == PrimaryScreen.HISTORY,
-                        tag = "nav_menu_history",
-                        onClick = {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onNavigate(PrimaryScreen.HISTORY)
-                        }
-                    )
-                    SpeedDialRow(
-                        icon = Icons.Rounded.CreditCard,
-                        label = "Wallet",
-                        isSelected = currentScreen == PrimaryScreen.WALLET,
-                        tag = "nav_menu_wallet",
-                        onClick = {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onNavigate(PrimaryScreen.WALLET)
-                        }
-                    )
-                }
-            }
-
-            // Center Plus Action Card Menu
-            AnimatedVisibility(
-                visible = openMenu == OpenDockMenu.PLUS_ACTIONS,
-                enter = fadeIn() + scaleIn(spring(), initialScale = 0.9f),
-                exit = fadeOut() + scaleOut(targetScale = 0.92f)
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .padding(bottom = 14.dp)
-                        .width(248.dp)
-                        .shadow(16.dp, RoundedCornerShape(26.dp)),
-                    shape = RoundedCornerShape(26.dp),
-                    color = CardSurface,
-                    border = BorderStroke(1.dp, TallyCardBorder)
-                ) {
-                    Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                        PlusActionRow(Icons.Rounded.SwapVert, "Add Transaction", "plus_add_tx") {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onOpenAction(ActiveSheet.AddTransaction())
-                        }
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
-                        PlusActionRow(Icons.Rounded.ChatBubbleOutline, "Log by Chat", "plus_log_chat") {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onOpenAction(ActiveSheet.QuickLogChat)
-                        }
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
-                        PlusActionRow(Icons.Rounded.ReceiptLong, "Scan Receipt", "plus_scan_receipt") {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onOpenAction(ActiveSheet.ScanReceipt)
-                        }
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
-                        PlusActionRow(Icons.Rounded.CreditCard, "Add Card", "plus_add_card") {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onOpenAction(ActiveSheet.AddCard())
-                        }
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
-                        PlusActionRow(Icons.Rounded.Payments, "Add Cash", "plus_add_cash") {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onOpenAction(ActiveSheet.AddCash)
-                        }
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
-                        PlusActionRow(Icons.Rounded.EventNote, "Add Bill", "plus_add_bill") {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onOpenAction(ActiveSheet.AddBill())
-                        }
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
-                        PlusActionRow(Icons.Rounded.Work, "Add Asset", "plus_add_asset") {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onOpenAction(ActiveSheet.AddAsset())
-                        }
-                    }
-                }
-            }
-
-            // Right Speed-Dial Menu (Settings, Overview)
-            AnimatedVisibility(
-                visible = openMenu == OpenDockMenu.RIGHT_UTILITY,
-                enter = fadeIn() + slideInVertically(spring()) { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 }
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(bottom = 14.dp)
-                        .width(220.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    SpeedDialRowRight(
-                        label = "Settings",
-                        icon = Icons.Rounded.Settings,
-                        isSelected = currentScreen == PrimaryScreen.SETTINGS,
-                        tag = "nav_menu_settings",
-                        onClick = {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onNavigate(PrimaryScreen.SETTINGS)
-                        }
-                    )
-                    SpeedDialRowRight(
-                        label = "Overview",
-                        icon = Icons.Rounded.GridView,
-                        isSelected = currentScreen == PrimaryScreen.OVERVIEW,
-                        tag = "nav_menu_overview",
-                        onClick = {
-                            onOpenMenuChange(OpenDockMenu.NONE)
-                            onNavigate(PrimaryScreen.OVERVIEW)
-                        }
-                    )
-                }
-            }
-
-            // Demo Data floating pill banner (Tally palette)
-            if (isDemoMode && openMenu == OpenDockMenu.NONE) {
+            if (isDemoMode) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 10.dp)
-                        .shadow(10.dp, RoundedCornerShape(100.dp)),
+                        .shadow(8.dp, RoundedCornerShape(100.dp)),
                     shape = RoundedCornerShape(100.dp),
                     color = CardSurface,
                     border = BorderStroke(1.dp, TallyCardBorder)
@@ -291,7 +131,7 @@ fun WorthfulFloatingDockOverlay(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                            .padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -299,105 +139,102 @@ fun WorthfulFloatingDockOverlay(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = TallyOrange,
-                                modifier = Modifier.size(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(TallyOrange)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Demo Data",
+                                text = "Demo",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = ObsidianInk,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
                             )
                             Text(
-                                text = " · Your data is safe",
+                                text = " · Safe preview",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MutedInk
+                                color = MutedInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .testTag("demo_turn_off_button")
+                                .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(100.dp))
                                 .background(PrimaryButtonDark)
                                 .clickable { onTurnOffDemo() }
-                                .padding(horizontal = 16.dp, vertical = 9.dp)
+                                .padding(horizontal = 13.dp, vertical = 7.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "Turn off",
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelLarge,
-                                fontSize = 13.sp
+                                fontSize = 12.sp,
+                                maxLines = 1
                             )
                         }
                     }
                 }
             }
 
-            // Tally-Style Carbon Black Floating Pill Dock with Signal Orange Center Action
+            // White Capsule Floating Bottom Navigation Bar (5 icons, active dark circle)
             Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(16.dp, RoundedCornerShape(100.dp)),
                 shape = RoundedCornerShape(100.dp),
-                color = TallyCarbon,
-                shadowElevation = 16.dp,
-                border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.08f))
+                color = Color.White,
+                border = BorderStroke(1.dp, TallyCardBorder)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TallyDockSideButton(
-                        icon = if (openMenu == OpenDockMenu.LEFT_SECTIONS) Icons.Rounded.Close else leftIcon,
-                        contentDescription = "Sections menu",
-                        isActive = isLeftSectionActive || openMenu == OpenDockMenu.LEFT_SECTIONS,
-                        tag = "dock_sections_button",
-                        onClick = {
-                            onOpenMenuChange(
-                                if (openMenu == OpenDockMenu.LEFT_SECTIONS) OpenDockMenu.NONE
-                                else OpenDockMenu.LEFT_SECTIONS
-                            )
-                        }
-                    )
+                    navItems.forEach { item ->
+                        val selected = currentScreen == item.screen
+                        val circleBg by animateColorAsState(
+                            targetValue = if (selected) ObsidianInk else Color.Transparent,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "dock_circle_bg_${item.screen}"
+                        )
+                        val iconTint by animateColorAsState(
+                            targetValue = if (selected) Color.White else Color(0xFF7D7D84),
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "dock_icon_tint_${item.screen}"
+                        )
 
-                    // Signature Signal-Orange Center Plus Action Circle
-                    Surface(
-                        modifier = Modifier
-                            .testTag("dock_plus_button")
-                            .size(56.dp),
-                        shape = CircleShape,
-                        color = TallyOrange,
-                        onClick = {
-                            onOpenMenuChange(
-                                if (openMenu == OpenDockMenu.PLUS_ACTIONS) OpenDockMenu.NONE
-                                else OpenDockMenu.PLUS_ACTIONS
-                            )
-                        }
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (openMenu == OpenDockMenu.PLUS_ACTIONS) Icons.Rounded.Close else Icons.Rounded.Add,
-                                contentDescription = "Quick add menu",
-                                tint = Color.White,
-                                modifier = Modifier.size(27.dp)
+                        Box(
+                            modifier = Modifier
+                                .testTag(item.tag)
+                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(circleBg)
+                                .clickable {
+                                    if (openMenu != OpenDockMenu.NONE) {
+                                        onOpenMenuChange(OpenDockMenu.NONE)
+                                    }
+                                    onNavigate(item.screen)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SolarIcon(
+                                iconRes = item.iconRes,
+                                contentDescription = item.label,
+                                tint = iconTint,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
-
-                    TallyDockSideButton(
-                        icon = if (openMenu == OpenDockMenu.RIGHT_UTILITY) Icons.Rounded.Close else rightIcon,
-                        contentDescription = "Overview and settings menu",
-                        isActive = isRightUtilityActive || openMenu == OpenDockMenu.RIGHT_UTILITY,
-                        tag = "dock_utility_button",
-                        onClick = {
-                            onOpenMenuChange(
-                                if (openMenu == OpenDockMenu.RIGHT_UTILITY) OpenDockMenu.NONE
-                                else OpenDockMenu.RIGHT_UTILITY
-                            )
-                        }
-                    )
                 }
             }
         }
@@ -405,140 +242,67 @@ fun WorthfulFloatingDockOverlay(
 }
 
 @Composable
-private fun TallyDockSideButton(
-    icon: ImageVector,
-    contentDescription: String,
-    isActive: Boolean,
-    tag: String,
-    onClick: () -> Unit
+fun QuickActionsSheetContent(
+    onSelectAction: (ActiveSheet) -> Unit,
+    onClose: () -> Unit
 ) {
-    Box(
+    Column(
         modifier = Modifier
-            .testTag(tag)
-            .size(52.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (isActive) Color.White else Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.size(23.dp)
-            )
-            Spacer(Modifier.height(4.dp))
-            Box(
-                modifier = Modifier
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(if (isActive) TallyOrange else Color.Transparent)
-            )
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
+            Text("Quick Actions", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
+            Spacer(Modifier.size(44.dp))
         }
-    }
-}
+        Spacer(Modifier.height(16.dp))
 
-@Composable
-private fun SpeedDialRow(
-    icon: ImageVector,
-    label: String,
-    isSelected: Boolean,
-    tag: String,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
-            .testTag(tag)
-            .clickable { onClick() }
-    ) {
         Surface(
-            modifier = Modifier
-                .size(50.dp)
-                .shadow(8.dp, CircleShape),
-            shape = CircleShape,
-            color = if (isSelected) TallyOrange else TallyCarbon
+            shape = RoundedCornerShape(24.dp),
+            color = Color.White,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
+            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                QuickActionRow(SolarIcons.Transfer, "Add Transaction", "Record expense or income", "plus_add_tx") {
+                    onSelectAction(ActiveSheet.AddTransaction())
+                }
+                HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
+                QuickActionRow(SolarIcons.ChatMoney, "Log by Chat", "Type naturally to log spending", "plus_log_chat") {
+                    onSelectAction(ActiveSheet.QuickLogChat)
+                }
+                HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
+                QuickActionRow(SolarIcons.BillList, "Scan Receipt", "Extract receipt total & items", "plus_scan_receipt") {
+                    onSelectAction(ActiveSheet.ScanReceipt)
+                }
+                HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
+                QuickActionRow(SolarIcons.Card, "Add Card", "Credit, debit, e-wallet or PayLater", "plus_add_card") {
+                    onSelectAction(ActiveSheet.AddCard())
+                }
+                HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
+                QuickActionRow(SolarIcons.Banknote, "Add Cash", "Track physical cash wallet", "plus_add_cash") {
+                    onSelectAction(ActiveSheet.AddCash)
+                }
+                HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 18.dp))
+                QuickActionRow(SolarIcons.CalendarMark, "Add Bill", "Track recurring monthly bills", "plus_add_bill") {
+                    onSelectAction(ActiveSheet.AddBill())
+                }
             }
         }
-        Surface(
-            modifier = Modifier.shadow(6.dp, RoundedCornerShape(100.dp)),
-            shape = RoundedCornerShape(100.dp),
-            color = CardSurface,
-            border = BorderStroke(1.dp, TallyCardBorder)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-                color = ObsidianInk,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-            )
-        }
+        Spacer(Modifier.height(14.dp))
     }
 }
 
 @Composable
-private fun SpeedDialRowRight(
+private fun QuickActionRow(
+    @DrawableRes iconRes: Int,
     label: String,
-    icon: ImageVector,
-    isSelected: Boolean,
-    tag: String,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
-            .testTag(tag)
-            .clickable { onClick() }
-    ) {
-        Surface(
-            modifier = Modifier.shadow(6.dp, RoundedCornerShape(100.dp)),
-            shape = RoundedCornerShape(100.dp),
-            color = CardSurface,
-            border = BorderStroke(1.dp, TallyCardBorder)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-                color = ObsidianInk,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-            )
-        }
-        Surface(
-            modifier = Modifier
-                .size(50.dp)
-                .shadow(8.dp, CircleShape),
-            shape = CircleShape,
-            color = if (isSelected) TallyOrange else TallyCarbon
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlusActionRow(
-    icon: ImageVector,
-    label: String,
+    subtitle: String,
     tag: String,
     onClick: () -> Unit
 ) {
@@ -550,18 +314,39 @@ private fun PlusActionRow(
             .padding(horizontal = 18.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = ObsidianInk,
-            modifier = Modifier.size(20.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(SubtleSurface),
+            contentAlignment = Alignment.Center
+        ) {
+            SolarIcon(
+                iconRes = iconRes,
+                contentDescription = label,
+                tint = ObsidianInk,
+                modifier = Modifier.size(19.dp)
+            )
+        }
         Spacer(Modifier.width(14.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = ObsidianInk
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = ObsidianInk
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MutedInk
+            )
+        }
+        SolarIcon(
+            iconRes = SolarIcons.ChevronRight,
+            contentDescription = null,
+            tint = MutedInk,
+            modifier = Modifier.size(18.dp)
         )
     }
 }

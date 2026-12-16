@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,29 +20,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,29 +39,43 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.TransactionEntity
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
 import com.example.ui.components.colorForCategory
-import com.example.ui.components.currencyDisplayName
-import com.example.ui.components.currencySymbol
+import com.example.ui.components.formatCompact
 import com.example.ui.components.formatDayHeader
 import com.example.ui.components.formatNumber
 import com.example.ui.components.formatShortDateTime
 import com.example.ui.components.iconForKey
 import com.example.ui.theme.CanvasBackground
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.HairlineDivider
 import com.example.ui.theme.MutedInk
 import com.example.ui.theme.NegativePillBg
 import com.example.ui.theme.NegativeRed
 import com.example.ui.theme.ObsidianInk
 import com.example.ui.theme.PositiveGreen
-import com.example.ui.theme.PrimaryButtonDark
+import com.example.ui.theme.PositivePillBg
 import com.example.ui.theme.SubtleInk
 import com.example.ui.theme.SubtleSurface
+import com.example.ui.theme.TallyCarbon
+import com.example.ui.theme.TallyCarbonElevated
+import com.example.ui.theme.TallyCardBorder
+import com.example.ui.theme.TallyOrange
+import com.example.ui.theme.TallyOrangeSoft
 import com.example.ui.viewmodel.ActiveSheet
 import com.example.ui.viewmodel.WorthfulUiState
 import java.util.Calendar
@@ -81,12 +85,10 @@ fun HistoryScreen(
     state: WorthfulUiState,
     onSelectMonth: (Int) -> Unit,
     onSelectTypeFilter: (String) -> Unit,
-    onDismissBankPromo: () -> Unit,
+    onToggleAutoLogBank: (Boolean) -> Unit,
     onOpenSheet: (ActiveSheet) -> Unit
 ) {
     var filterMenuOpen by remember { mutableStateOf(false) }
-    var onlyReimbursable by remember { mutableStateOf(false) }
-    var currencyExpanded by remember { mutableStateOf(true) }
     val hide = state.prefs.hideBalances
 
     val selectedCalMonth = when (state.nav.selectedMonthIndex) {
@@ -95,19 +97,17 @@ fun HistoryScreen(
         else -> Calendar.DECEMBER
     }
 
-    val monthTxs = remember(state.transactions, selectedCalMonth, state.nav.historyTypeFilter, onlyReimbursable) {
+    val monthTxs = remember(state.transactions, selectedCalMonth, state.nav.historyTypeFilter) {
         state.transactions.filter { tx ->
             val cal = Calendar.getInstance().apply { timeInMillis = tx.timestampMillis }
             val monthMatch = !tx.isDemo || cal.get(Calendar.MONTH) == selectedCalMonth
             val typeMatch = state.nav.historyTypeFilter == "ALL" || tx.type == state.nav.historyTypeFilter
-            val reimbMatch = !onlyReimbursable || tx.isReimbursable
-            monthMatch && typeMatch && reimbMatch
+            monthMatch && typeMatch
         }
     }
 
     val totalExpenses = monthTxs.filter { it.type == "EXPENSE" && it.currency == state.activeCurrency }.sumOf { it.amount }
     val totalIncome = monthTxs.filter { it.type == "INCOME" && it.currency == state.activeCurrency }.sumOf { it.amount }
-    val reimbursableTotal = state.transactions.filter { it.isReimbursable && !it.isReimbursed }.sumOf { it.amount }
 
     val todayTxs = monthTxs.filter { tx ->
         val cal = Calendar.getInstance().apply { timeInMillis = tx.timestampMillis }
@@ -115,14 +115,6 @@ fun HistoryScreen(
     }.take(if (state.prefs.isDemoMode) 3 else 10)
     val todayExpense = todayTxs.filter { it.type == "EXPENSE" }.sumOf { it.amount }
     val dailyAverage = totalExpenses / 14L
-
-    val byCurrency = remember(monthTxs) {
-        monthTxs.filter { it.type == "EXPENSE" }
-            .groupBy { it.currency }
-            .mapValues { (_, list) -> list.sumOf { it.amount } }
-            .toList()
-            .sortedByDescending { it.second }
-    }
 
     val groupedByDay = remember(monthTxs) {
         monthTxs.groupBy { formatDayHeader(it.timestampMillis) }
@@ -133,10 +125,10 @@ fun HistoryScreen(
             .fillMaxSize()
             .background(CanvasBackground)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 152.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 148.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header: History | [ Dec 2026 / All v | Filter | Pie ] (matches screenshot 043)
+        // Header: History | [ Dec 2026 / All | Filter | Pie | + ]
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -145,277 +137,416 @@ fun HistoryScreen(
             ) {
                 Text("History", style = MaterialTheme.typography.displayMedium, color = ObsidianInk)
 
-                Surface(shape = RoundedCornerShape(100.dp), color = Color.White) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, TallyCardBorder)
                     ) {
-                        Box {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .clickable { filterMenuOpen = true }
+                                        .padding(horizontal = 4.dp)
+                                ) {
+                                    Text(state.selectedMonthLabel, style = MaterialTheme.typography.labelLarge, color = ObsidianInk)
+                                    Text(
+                                        text = "${state.nav.historyTypeFilter.lowercase().replaceFirstChar { it.uppercase() }} ⌄",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MutedInk
+                                    )
+                                }
+                                DropdownMenu(expanded = filterMenuOpen, onDismissRequest = { filterMenuOpen = false }) {
+                                    DropdownMenuItem(text = { Text("Oct 2026") }, onClick = { onSelectMonth(0); filterMenuOpen = false })
+                                    DropdownMenuItem(text = { Text("Nov 2026") }, onClick = { onSelectMonth(1); filterMenuOpen = false })
+                                    DropdownMenuItem(text = { Text("Dec 2026") }, onClick = { onSelectMonth(2); filterMenuOpen = false })
+                                    HorizontalDivider()
+                                    DropdownMenuItem(text = { Text("All types") }, onClick = { onSelectTypeFilter("ALL"); filterMenuOpen = false })
+                                    DropdownMenuItem(text = { Text("Expenses only") }, onClick = { onSelectTypeFilter("EXPENSE"); filterMenuOpen = false })
+                                    DropdownMenuItem(text = { Text("Income only") }, onClick = { onSelectTypeFilter("INCOME"); filterMenuOpen = false })
+                                }
+                            }
+                            Box(modifier = Modifier.padding(horizontal = 8.dp).width(1.dp).height(20.dp).background(HairlineDivider))
+                            SolarIcon(
+                                SolarIcons.Filter,
+                                contentDescription = "Filter",
+                                tint = ObsidianInk,
                                 modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(20.dp)
                                     .clickable { filterMenuOpen = true }
-                                    .padding(horizontal = 4.dp)
-                            ) {
-                                Text(state.selectedMonthLabel, style = MaterialTheme.typography.labelLarge, color = ObsidianInk)
-                                Text(
-                                    text = "${state.nav.historyTypeFilter.lowercase().replaceFirstChar { it.uppercase() }} ⌄",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MutedInk
-                                )
-                            }
-                            DropdownMenu(expanded = filterMenuOpen, onDismissRequest = { filterMenuOpen = false }) {
-                                DropdownMenuItem(text = { Text("Oct 2026") }, onClick = { onSelectMonth(0); filterMenuOpen = false })
-                                DropdownMenuItem(text = { Text("Nov 2026") }, onClick = { onSelectMonth(1); filterMenuOpen = false })
-                                DropdownMenuItem(text = { Text("Dec 2026") }, onClick = { onSelectMonth(2); filterMenuOpen = false })
-                                HorizontalDivider()
-                                DropdownMenuItem(text = { Text("All types") }, onClick = { onSelectTypeFilter("ALL"); filterMenuOpen = false })
-                                DropdownMenuItem(text = { Text("Expenses only") }, onClick = { onSelectTypeFilter("EXPENSE"); filterMenuOpen = false })
-                                DropdownMenuItem(text = { Text("Income only") }, onClick = { onSelectTypeFilter("INCOME"); filterMenuOpen = false })
-                            }
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            SolarIcon(
+                                SolarIcons.PieChart,
+                                contentDescription = "Category breakdown",
+                                tint = ObsidianInk,
+                                modifier = Modifier
+                                    .testTag("history_pie_button")
+                                    .minimumInteractiveComponentSize()
+                                    .size(20.dp)
+                                    .clickable { onOpenSheet(ActiveSheet.CategoryBreakdown) }
+                            )
                         }
-                        Box(modifier = Modifier.padding(horizontal = 8.dp).width(1.dp).height(20.dp).background(HairlineDivider))
-                        Icon(
-                            Icons.Rounded.FilterList,
-                            contentDescription = "Filter",
-                            tint = ObsidianInk,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable { filterMenuOpen = true }
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Icon(
-                            Icons.Rounded.PieChart,
-                            contentDescription = "Category breakdown",
-                            tint = ObsidianInk,
-                            modifier = Modifier
-                                .testTag("history_pie_button")
-                                .size(20.dp)
-                                .clickable { onOpenSheet(ActiveSheet.CategoryBreakdown) }
-                        )
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = ObsidianInk,
+                        onClick = { onOpenSheet(ActiveSheet.AddTransaction()) },
+                        modifier = Modifier
+                            .testTag("history_add_tx_button")
+                            .size(42.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            SolarIcon(SolarIcons.Add, contentDescription = "Add transaction", tint = Color.White, modifier = Modifier.size(19.dp))
+                        }
                     }
                 }
             }
         }
 
-        // Promo card: Log bank payments for you (matches 043)
-        if (!state.prefs.bankPromoDismissed) {
-            item {
-                Surface(shape = RoundedCornerShape(24.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFFFDECEF)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = Color(0xFFE05273), modifier = Modifier.size(20.dp))
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Log bank payments for you", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                                Spacer(Modifier.height(3.dp))
-                                Text(
-                                    "Worthful can read your bank app notifications and SMS on this phone and add each payment.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MutedInk
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = {
-                                    onDismissBankPromo()
-                                    onOpenSheet(ActiveSheet.PremiumPaywall)
-                                },
-                                shape = RoundedCornerShape(100.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonDark)
-                            ) {
-                                Text("Turn on", style = MaterialTheme.typography.labelLarge, color = Color.White)
-                            }
+        // Active Auto-Log Bank Payments Banner (enabled by default, toggleable directly)
+        item {
+            val autoLogActive = state.prefs.autoLogBankPayments
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = CardSurface,
+                border = BorderStroke(1.dp, TallyCardBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(if (autoLogActive) PositivePillBg else SubtleSurface),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        SolarIcon(
+                            iconRes = SolarIcons.BellRing,
+                            contentDescription = null,
+                            tint = if (autoLogActive) PositiveGreen else MutedInk,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Log bank payments", style = MaterialTheme.typography.titleSmall, color = ObsidianInk, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(6.dp))
                             Surface(
                                 shape = RoundedCornerShape(100.dp),
-                                color = SubtleSurface,
-                                onClick = onDismissBankPromo
+                                color = if (autoLogActive) PositivePillBg else SubtleSurface
                             ) {
-                                Text("Not now", style = MaterialTheme.typography.labelLarge, color = MutedInk, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+                                Text(
+                                    text = if (autoLogActive) "Active" else "Off",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (autoLogActive) PositiveGreen else MutedInk,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
                             }
                         }
+                        Text(
+                            text = if (autoLogActive) "Reading bank notifications automatically" else "Tap switch to auto-log bank alerts",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedInk
+                        )
                     }
+                    Switch(
+                        checked = autoLogActive,
+                        onCheckedChange = onToggleAutoLogBank,
+                        modifier = Modifier.testTag("history_autolog_switch"),
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = TallyOrange,
+                            uncheckedThumbColor = Color.White,
+                            uncheckedTrackColor = SubtleSurface,
+                            uncheckedBorderColor = Color.Transparent
+                        )
+                    )
                 }
             }
         }
 
-        // To be paid back pill card (matches 043)
-        if (reimbursableTotal > 0L) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = if (onlyReimbursable) Color(0xFFF7F0E2) else Color.White,
-                    onClick = { onlyReimbursable = !onlyReimbursable },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFF3ECE0)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, tint = Color(0xFF9C7B42), modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Text("To be paid back", style = MaterialTheme.typography.titleMedium, color = ObsidianInk, modifier = Modifier.weight(1f))
-                        Text(formatNumber(reimbursableTotal, hide), style = MaterialTheme.typography.titleMedium, color = ObsidianInk, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-        }
-
-        // GitHub-Style 3-Month Spending Heatmap (OCT / NOV / DEC — matches 043)
+        // GitHub-Style 3-Month Spending Heatmap (OCT / NOV / DEC)
         item {
             SpendingHeatmapGrid(transactions = state.transactions)
         }
 
-        // Total expenses | Total income card
+        // Widget Row 1: Total Expenses & Total Income (inspired by widget_908ff1fb.jpg)
         item {
-            Surface(shape = RoundedCornerShape(22.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                Row(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Total Expenses Dark Gradient Widget
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp, horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .weight(1f)
+                        .height(152.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF331510), Color(0xFF141416))
+                            )
+                        )
+                        .clickable { onSelectTypeFilter(if (state.nav.historyTypeFilter == "EXPENSE") "ALL" else "EXPENSE") }
+                        .padding(16.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = MutedInk, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Total expenses", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(formatNumber(totalExpenses, hide), style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
-                    }
-                    Box(modifier = Modifier.width(1.dp).height(34.dp).background(HairlineDivider))
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = MutedInk, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Total income", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text("+${formatNumber(totalIncome, hide)}", style = MaterialTheme.typography.titleLarge, color = PositiveGreen)
-                    }
-                }
-            }
-        }
-
-        // 3-Column Metrics: Today | Daily average | vs Nov
-        item {
-            Surface(shape = RoundedCornerShape(22.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp, horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Today", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                        Spacer(Modifier.height(4.dp))
-                        Text(formatNumber(todayExpense, hide), style = MaterialTheme.typography.titleMedium, color = ObsidianInk, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(2.dp))
-                        Text("${todayTxs.size} transactions", style = MaterialTheme.typography.labelSmall, color = MutedInk)
-                    }
-                    Box(modifier = Modifier.width(1.dp).height(42.dp).background(HairlineDivider))
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Daily average", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                        Spacer(Modifier.height(4.dp))
-                        Text(formatNumber(dailyAverage, hide), style = MaterialTheme.typography.titleMedium, color = ObsidianInk, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(2.dp))
-                        Text("over 14 days", style = MaterialTheme.typography.labelSmall, color = MutedInk)
-                    }
-                    Box(modifier = Modifier.width(1.dp).height(42.dp).background(HairlineDivider))
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("vs Nov", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .background(NegativePillBg, RoundedCornerShape(100.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Text("↑ 102.5%", style = MaterialTheme.typography.labelSmall, color = NegativeRed, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text("same 14 days", style = MaterialTheme.typography.labelSmall, color = MutedInk)
-                    }
-                }
-            }
-        }
-
-        // By Currency Expandable Card (matches 043)
-        if (byCurrency.isNotEmpty()) {
-            item {
-                Surface(shape = RoundedCornerShape(22.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { currencyExpanded = !currencyExpanded },
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("By currency", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("at each day's rate", style = MaterialTheme.typography.labelSmall, color = MutedInk)
-                                Spacer(Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = if (currencyExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = MutedInk,
-                                    modifier = Modifier.size(18.dp)
+                            Text("Total Expense", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.72f))
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(TallyOrange.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SolarIcon(SolarIcons.ArrowRightUp, contentDescription = null, tint = TallyOrange, modifier = Modifier.size(14.dp))
+                            }
+                        }
+
+                        Text(
+                            text = formatCompact(totalExpenses, hide),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        // Smooth orange sparkline wave
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp)
+                        ) {
+                            val pts = listOf(0.75f, 0.45f, 0.62f, 0.28f, 0.52f, 0.20f, 0.36f)
+                            val path = Path().apply {
+                                pts.forEachIndexed { idx, y ->
+                                    val x = size.width * (idx.toFloat() / (pts.size - 1))
+                                    val py = size.height * y
+                                    if (idx == 0) moveTo(x, py) else lineTo(x, py)
+                                }
+                            }
+                            drawPath(path, color = TallyOrange, style = Stroke(width = 4f, cap = StrokeCap.Round))
+                        }
+                    }
+                }
+
+                // Total Income Dark Emerald Gradient Widget
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(152.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF0E2C1E), Color(0xFF141416))
+                            )
+                        )
+                        .clickable { onSelectTypeFilter(if (state.nav.historyTypeFilter == "INCOME") "ALL" else "INCOME") }
+                        .padding(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Total Income", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.72f))
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(PositiveGreen.copy(alpha = 0.25f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SolarIcon(SolarIcons.ArrowLeftDown, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(14.dp))
+                            }
+                        }
+
+                        Text(
+                            text = "+${formatCompact(totalIncome, hide)}",
+                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+                            color = Color(0xFF4ADE80),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        // Mini green ascending curve
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp)
+                        ) {
+                            val pts = listOf(0.85f, 0.78f, 0.68f, 0.50f, 0.56f, 0.30f, 0.16f)
+                            val path = Path().apply {
+                                pts.forEachIndexed { idx, y ->
+                                    val x = size.width * (idx.toFloat() / (pts.size - 1))
+                                    val py = size.height * y
+                                    if (idx == 0) moveTo(x, py) else lineTo(x, py)
+                                }
+                            }
+                            drawPath(path, color = Color(0xFF4ADE80), style = Stroke(width = 4f, cap = StrokeCap.Round))
+                        }
+                    }
+                }
+            }
+        }
+
+        // Widget Row 2: Today Progress Widget & Daily Pace Ring Widget (inspired by widget_908ff1fb.jpg)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Today Spend + Segmented Tick Bars Widget
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, TallyCardBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(148.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Today", style = MaterialTheme.typography.labelMedium, color = MutedInk)
+                            Text("${todayTxs.size} tx", style = MaterialTheme.typography.labelSmall, color = TallyOrange, fontWeight = FontWeight.Bold)
+                        }
+
+                        Text(
+                            text = formatCompact(todayExpense, hide),
+                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 23.sp, fontWeight = FontWeight.Bold),
+                            color = ObsidianInk,
+                            maxLines = 1
+                        )
+
+                        // Segmented vertical progress bars ("Today Progress" style in widget_908ff1fb.jpg)
+                        val activeBars = if (dailyAverage > 0L) ((todayExpense * 12L) / dailyAverage).toInt().coerceIn(2, 12) else 4
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(28.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            repeat(12) { idx ->
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(if (idx < activeBars) 26.dp else 18.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(if (idx < activeBars) TallyOrange else SubtleSurface)
                                 )
                             }
                         }
-                        if (currencyExpanded) {
-                            Spacer(Modifier.height(10.dp))
-                            byCurrency.forEachIndexed { idx, (code, sum) ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(if (code == "JPY") Color(0xFFE6F0FA) else SubtleSurface),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            currencySymbol(code),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = if (code == "JPY") Color(0xFF2B6CB0) else ObsidianInk
-                                        )
-                                    }
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(currencyDisplayName(code), style = MaterialTheme.typography.bodyLarge, color = ObsidianInk, modifier = Modifier.weight(1f))
-                                    Text(
-                                        text = if (code == state.activeCurrency) formatNumber(sum, hide) else "${currencySymbol(code)}${formatNumber(sum, hide)}",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = ObsidianInk,
-                                        fontWeight = FontWeight.Bold
+                    }
+                }
+
+                // Daily Average & vs Nov Widget with Ring Gauge
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = TallyCarbon,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(148.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Daily Avg", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.65f))
+                            Surface(
+                                shape = RoundedCornerShape(100.dp),
+                                color = TallyCarbonElevated
+                            ) {
+                                Text(
+                                    text = "vs Nov ↑",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TallyOrange,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(44.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    drawArc(
+                                        color = Color.White.copy(alpha = 0.14f),
+                                        startAngle = 0f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        style = Stroke(width = 7f, cap = StrokeCap.Round)
+                                    )
+                                    drawArc(
+                                        color = TallyOrange,
+                                        startAngle = -90f,
+                                        sweepAngle = 245f,
+                                        useCenter = false,
+                                        style = Stroke(width = 7f, cap = StrokeCap.Round)
                                     )
                                 }
-                                if (idx < byCurrency.lastIndex) HorizontalDivider(color = HairlineDivider)
+                                Text("14d", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                            Column {
+                                Text(
+                                    text = formatCompact(dailyAverage, hide),
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                                Text("per day", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.55f))
                             }
                         }
                     }
@@ -423,59 +554,129 @@ fun HistoryScreen(
             }
         }
 
-        // Grouped Transaction Feed
+        // Grouped Daily Transaction Feed (Redesigned Day Header & Solar Linear Badges)
         if (monthTxs.isEmpty()) {
             item {
-                Surface(shape = RoundedCornerShape(22.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, TallyCardBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        SolarIcon(SolarIcons.History, contentDescription = null, tint = MutedInk, modifier = Modifier.size(34.dp))
+                        Spacer(Modifier.height(8.dp))
                         Text("No transactions logged yet", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
                         Spacer(Modifier.height(4.dp))
-                        Text("Tap + to log an expense, income, or use Quick Log.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                        Text("Tap + above to log an expense or income.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
                     }
                 }
             }
         } else {
             groupedByDay.forEach { (dayLabel, dayTxs) ->
+                val dayExpenseSum = dayTxs.filter { it.type == "EXPENSE" }.sumOf { it.amount }
+                val dayIncomeSum = dayTxs.filter { it.type == "INCOME" }.sumOf { it.amount }
                 item(key = "header_$dayLabel") {
-                    Text(
-                        text = dayLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MutedInk,
-                        modifier = Modifier.padding(start = 6.dp, top = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(SubtleSurface),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SolarIcon(SolarIcons.Calendar, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(14.dp))
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = dayLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = ObsidianInk,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        val netDay = dayIncomeSum - dayExpenseSum
+                        Text(
+                            text = if (netDay >= 0) "+${formatCompact(netDay, hide)}" else "-${formatCompact(-netDay, hide)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (netDay >= 0) PositiveGreen else MutedInk,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
                 item(key = "group_$dayLabel") {
-                    Surface(shape = RoundedCornerShape(22.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = CardSurface,
+                        border = BorderStroke(1.dp, TallyCardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                             dayTxs.forEachIndexed { idx, tx ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onOpenSheet(ActiveSheet.AddTransaction(editing = tx)) }
-                                        .padding(vertical = 10.dp),
+                                        .padding(vertical = 11.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    val catColor = colorForCategory(tx.category)
+                                    val isIncome = tx.type == "INCOME"
+                                    val iconBg = if (isIncome) PositivePillBg else SubtleSurface
+                                    val iconTint = if (isIncome) PositiveGreen else ObsidianInk
                                     Box(
                                         modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(catColor.copy(alpha = 0.14f)),
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .background(iconBg),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(iconForKey(tx.category), contentDescription = null, tint = catColor, modifier = Modifier.size(20.dp))
+                                        SolarIcon(
+                                            iconRes = iconForKey(tx.category),
+                                            contentDescription = tx.category,
+                                            tint = iconTint,
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(tx.description, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
-                                        Text("${tx.category} · ${tx.cardName}", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                                        Text(
+                                            text = tx.description,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = ObsidianInk,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = "${tx.category} · ${tx.cardName}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MutedInk,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
-                                    Text(
-                                        text = if (tx.type == "INCOME") "+${formatNumber(tx.amount, hide)}" else "-${formatNumber(tx.amount, hide)}",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = if (tx.type == "INCOME") PositiveGreen else ObsidianInk,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = if (isIncome) "+${formatNumber(tx.amount, hide)}" else "-${formatNumber(tx.amount, hide)}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = if (isIncome) PositiveGreen else ObsidianInk,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = formatShortDateTime(tx.timestampMillis).substringAfter("· ").ifBlank { "Logged" },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = SubtleInk
+                                        )
+                                    }
                                 }
                                 if (idx < dayTxs.lastIndex) HorizontalDivider(color = HairlineDivider)
                             }
@@ -489,7 +690,6 @@ fun HistoryScreen(
 
 @Composable
 private fun SpendingHeatmapGrid(transactions: List<TransactionEntity>) {
-    // Build day-level spend intensity across OCT, NOV, DEC
     val intensityByMonthDay = remember(transactions) {
         transactions.filter { it.type == "EXPENSE" }
             .groupBy { tx ->
@@ -604,7 +804,7 @@ fun CategoryBreakdownSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Spending by Category", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             Spacer(Modifier.size(44.dp))
         }
@@ -624,7 +824,7 @@ fun CategoryBreakdownSheetContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(iconForKey(cat), contentDescription = null, tint = col, modifier = Modifier.size(18.dp))
+                                    SolarIcon(iconForKey(cat), contentDescription = null, tint = col, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(cat, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                                 }

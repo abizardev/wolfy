@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,28 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.CallMade
-import androidx.compose.material.icons.automirrored.rounded.CallReceived
-import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.EventNote
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.ViewAgenda
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,18 +41,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.BillEntity
-import com.example.data.local.BillInsightEntity
 import com.example.ui.components.BillBrandAvatar
-import com.example.ui.components.findBillBrand
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
+import com.example.ui.components.formatCompact
 import com.example.ui.components.formatNumber
 import com.example.ui.components.formatOrdinal
 import com.example.ui.theme.CanvasBackground
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.HairlineDivider
 import com.example.ui.theme.MutedInk
 import com.example.ui.theme.NegativeRed
@@ -70,7 +66,10 @@ import com.example.ui.theme.PositivePillBg
 import com.example.ui.theme.PrimaryButtonDark
 import com.example.ui.theme.SubtleInk
 import com.example.ui.theme.SubtleSurface
-import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.TallyCarbon
+import com.example.ui.theme.TallyCarbonElevated
+import com.example.ui.theme.TallyCardBorder
+import com.example.ui.theme.TallyOrange
 import com.example.ui.viewmodel.ActiveSheet
 import com.example.ui.viewmodel.WorthfulUiState
 
@@ -80,18 +79,19 @@ fun BillsScreen(
     onToggleCalendarMode: (Boolean) -> Unit,
     onToggleHideBalances: () -> Unit,
     onToggleBillPaid: (BillEntity) -> Unit,
-    onAcceptInsight: (BillInsightEntity) -> Unit,
-    onDismissInsight: (Long) -> Unit,
     onOpenSheet: (ActiveSheet) -> Unit
 ) {
     val hide = state.prefs.hideBalances
     val calendarMode = state.nav.billsCalendarMode
     var selectedDay by remember { mutableIntStateOf(14) }
+    var billToConfirmPay by remember { mutableStateOf<BillEntity?>(null) }
 
     val totalAmount = state.bills.sumOf { it.amount }
     val paidAmount = state.bills.filter { it.isPaidThisMonth }.sumOf { it.amount }
     val leftToPay = (totalAmount - paidAmount).coerceAtLeast(0L)
-    val paidPercent = if (totalAmount > 0L) ((paidAmount * 100L) / totalAmount).toInt() else 0
+    val paidPercent = if (totalAmount > 0L) ((paidAmount * 100L) / totalAmount).toInt().coerceIn(0, 100) else 0
+    val paidCount = state.bills.count { it.isPaidThisMonth }
+    val unpaidCount = state.bills.size - paidCount
 
     LazyColumn(
         modifier = Modifier
@@ -101,60 +101,108 @@ fun BillsScreen(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 152.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header: Bills v | [ Dec 2026 Monthly | Sort | List | Calendar ] (matches 044 & 045)
+        // Header: Bills + controls + Add Bill (+) button
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Column {
                     Text("Bills", style = MaterialTheme.typography.displayMedium, color = ObsidianInk)
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(20.dp))
+                    Text(
+                        text = if (state.bills.isEmpty()) "No bills added" else if (unpaidCount == 0) "All settled this month" else "$unpaidCount unpaid · $paidCount paid",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedInk
+                    )
                 }
 
-                Surface(shape = RoundedCornerShape(100.dp), color = Color.White) {
-                    Row(
-                        modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = CardSurface,
+                        border = BorderStroke(1.dp, TallyCardBorder)
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(state.selectedMonthLabel, style = MaterialTheme.typography.labelLarge, color = if (calendarMode) MutedInk else ObsidianInk)
-                            Text("Monthly ⌄", style = MaterialTheme.typography.labelSmall, color = MutedInk)
-                        }
-                        Box(modifier = Modifier.padding(horizontal = 8.dp).width(1.dp).height(20.dp).background(HairlineDivider))
-                        Icon(Icons.Rounded.SwapVert, contentDescription = "Sort", tint = ObsidianInk, modifier = Modifier.size(19.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .testTag("bills_list_toggle")
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(if (!calendarMode) Color(0xFFE6E6EA) else Color.Transparent)
-                                .clickable { onToggleCalendarMode(false) },
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.ViewAgenda, contentDescription = "List view", tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                            Text(
+                                text = state.selectedMonthLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = ObsidianInk
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(horizontal = 8.dp)
+                                    .width(1.dp)
+                                    .height(18.dp)
+                                    .background(HairlineDivider)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .testTag("bills_list_toggle")
+                                    .minimumInteractiveComponentSize()
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(if (!calendarMode) ObsidianInk else Color.Transparent)
+                                    .clickable { onToggleCalendarMode(false) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SolarIcon(
+                                    SolarIcons.List,
+                                    contentDescription = "List view",
+                                    tint = if (!calendarMode) Color.White else ObsidianInk,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(2.dp))
+                            Box(
+                                modifier = Modifier
+                                    .testTag("bills_calendar_toggle")
+                                    .minimumInteractiveComponentSize()
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(if (calendarMode) ObsidianInk else Color.Transparent)
+                                    .clickable { onToggleCalendarMode(true) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SolarIcon(
+                                    SolarIcons.Calendar,
+                                    contentDescription = "Calendar view",
+                                    tint = if (calendarMode) Color.White else ObsidianInk,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
-                        Box(
-                            modifier = Modifier
-                                .testTag("bills_calendar_toggle")
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(if (calendarMode) Color(0xFFE6E6EA) else Color.Transparent)
-                                .clickable { onToggleCalendarMode(true) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Rounded.CalendarMonth, contentDescription = "Calendar view", tint = ObsidianInk, modifier = Modifier.size(18.dp))
-                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .testTag("bills_add_button")
+                            .minimumInteractiveComponentSize()
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(ObsidianInk)
+                            .clickable { onOpenSheet(ActiveSheet.AddBill()) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        SolarIcon(
+                            iconRes = SolarIcons.Add,
+                            contentDescription = "Add Bill",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }
         }
 
         if (calendarMode) {
-            // Bills Calendar View (matches screenshot 045)
+            // Bills Calendar View
             item {
                 BillsCalendarGridCard(
                     bills = state.bills,
@@ -172,7 +220,12 @@ fun BillsScreen(
                         modifier = Modifier.padding(start = 4.dp)
                     )
                     if (dayBills.isEmpty()) {
-                        Surface(shape = RoundedCornerShape(22.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = CardSurface,
+                            border = BorderStroke(1.dp, TallyCardBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -187,7 +240,7 @@ fun BillsScreen(
                             BillCompactRowCard(
                                 bill = bill,
                                 hide = hide,
-                                onTogglePaid = { onToggleBillPaid(bill) },
+                                onRequestConfirmPaid = { billToConfirmPay = bill },
                                 onEdit = { onOpenSheet(ActiveSheet.AddBill(editing = bill)) }
                             )
                         }
@@ -195,197 +248,318 @@ fun BillsScreen(
                 }
             }
         } else {
-            // Bills List View (matches screenshot 044)
+            // Carbon Bento "Left to pay" Summary Widget with Circular Ring Gauge
             item {
-                Surface(shape = RoundedCornerShape(26.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text("Left to pay", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                        Spacer(Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(formatNumber(leftToPay, hide), style = MaterialTheme.typography.displayLarge, color = ObsidianInk)
-                                Spacer(Modifier.width(10.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .background(PositivePillBg, RoundedCornerShape(100.dp))
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text("$paidPercent% paid", style = MaterialTheme.typography.labelSmall, color = PositiveGreen, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            Surface(shape = CircleShape, color = SubtleSurface, onClick = onToggleHideBalances, modifier = Modifier.size(36.dp)) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = if (hide) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                                        contentDescription = "Toggle balance",
-                                        tint = MutedInk,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = HairlineDivider)
-                        Spacer(Modifier.height(12.dp))
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Total", style = MaterialTheme.typography.bodyLarge, color = MutedInk)
-                            Text(formatNumber(totalAmount, hide), style = MaterialTheme.typography.titleMedium, color = ObsidianInk, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Paid", style = MaterialTheme.typography.bodyLarge, color = MutedInk)
-                            Text(formatNumber(paidAmount, hide), style = MaterialTheme.typography.titleMedium, color = ObsidianInk, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("vs Nov", style = MaterialTheme.typography.bodyLarge, color = MutedInk)
-                            Text(if (state.prefs.isDemoMode) "↑ 708.6%" else "0%", style = MaterialTheme.typography.titleSmall, color = NegativeRed)
-                        }
-                    }
-                }
+                BillsSummaryBentoCard(
+                    leftToPay = leftToPay,
+                    totalAmount = totalAmount,
+                    paidAmount = paidAmount,
+                    paidPercent = paidPercent,
+                    paidCount = paidCount,
+                    totalCount = state.bills.size,
+                    hide = hide,
+                    onToggleHide = onToggleHideBalances
+                )
             }
 
-            // Smart Bill Insights (matches screenshot 044!)
-            state.billInsights.forEach { insight ->
-                item(key = "insight_${insight.id}") {
-                    BillInsightCard(
-                        insight = insight,
-                        onAccept = { onAcceptInsight(insight) },
-                        onDismiss = { onDismissInsight(insight.id) }
-                    )
-                }
-            }
-
-            // Stacked Bill Cards Deck
+            // Stacked Bill Cards Deck with Clear Payment Confirmation Buttons
             if (state.bills.isEmpty()) {
                 item {
-                    Surface(shape = RoundedCornerShape(24.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.EventNote, contentDescription = null, tint = MutedInk, modifier = Modifier.size(38.dp))
-                            Spacer(Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(26.dp),
+                        color = CardSurface,
+                        border = BorderStroke(1.dp, TallyCardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            SolarIcon(SolarIcons.Bill, contentDescription = null, tint = MutedInk, modifier = Modifier.size(38.dp))
+                            Spacer(Modifier.height(10.dp))
                             Text("No recurring bills yet", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
                             Spacer(Modifier.height(4.dp))
-                            Text("Tap + to add electricity, internet, rent, or subscriptions.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                            Text(
+                                "Tap + above to add electricity, internet, rent, or subscriptions.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedInk
+                            )
                         }
                     }
                 }
             } else {
                 item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Your Bills", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
+                        Text("Tap Pay to confirm · Tap card to edit", style = MaterialTheme.typography.labelSmall, color = MutedInk)
+                    }
+                }
+
+                item {
                     OverlappingBillsDeck(
                         bills = state.bills,
                         hide = hide,
-                        onTogglePaid = onToggleBillPaid,
+                        onRequestConfirmPaid = { billToConfirmPay = it },
                         onEdit = { onOpenSheet(ActiveSheet.AddBill(editing = it)) }
                     )
                 }
             }
         }
     }
-}
 
-@Composable
-private fun BillInsightCard(
-    insight: BillInsightEntity,
-    onAccept: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    when (insight.kind) {
-        "RECURRING_SUGGESTION" -> {
-            Surface(shape = RoundedCornerShape(24.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SubtleSurface),
-                            contentAlignment = Alignment.Center
+    // Payment Confirmation Dialog
+    val activeBill = billToConfirmPay
+    if (activeBill != null) {
+        val markingPaid = !activeBill.isPaidThisMonth
+        AlertDialog(
+            onDismissRequest = { billToConfirmPay = null },
+            containerColor = CardSurface,
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BillBrandAvatar(
+                        iconKey = activeBill.iconKey,
+                        billName = activeBill.name,
+                        fallbackColor = Color(activeBill.colorHex),
+                        size = 42.dp,
+                        cornerRadius = 12.dp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = activeBill.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = ObsidianInk,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Due ${formatOrdinal(activeBill.dueDay)} · ${activeBill.cardName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MutedInk
+                        )
+                    }
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SubtleSurface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.Autorenew, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(insight.title, style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                            Text(insight.subtitle, style = MaterialTheme.typography.bodySmall, color = MutedInk)
+                            Text("Bill Amount", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+                            Text(
+                                text = formatNumber(activeBill.amount, hide),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ObsidianInk,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = onAccept,
-                            modifier = Modifier.weight(1f).height(46.dp),
-                            shape = RoundedCornerShape(100.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryButtonDark)
-                        ) {
-                            Text("Add as Bill", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                    Text(
+                        text = if (markingPaid) {
+                            "Confirm that this bill has been paid for ${state.selectedMonthLabel}?"
+                        } else {
+                            "This bill is currently marked as paid. Do you want to mark it as unpaid again?"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ObsidianInk
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onToggleBillPaid(activeBill)
+                        billToConfirmPay = null
+                    },
+                    shape = RoundedCornerShape(100.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (markingPaid) PositiveGreen else PrimaryButtonDark
+                    ),
+                    modifier = Modifier.testTag("bill_confirm_pay_dialog_btn")
+                ) {
+                    Text(
+                        text = if (markingPaid) "Confirm Paid" else "Mark Unpaid",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            billToConfirmPay = null
+                            onOpenSheet(ActiveSheet.AddBill(editing = activeBill))
                         }
-                        Surface(
-                            shape = RoundedCornerShape(100.dp),
-                            color = SubtleSurface,
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f).height(46.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text("Not a Bill", style = MaterialTheme.typography.labelLarge, color = ObsidianInk)
-                            }
-                        }
+                    ) {
+                        Text("Edit", color = MutedInk)
+                    }
+                    TextButton(onClick = { billToConfirmPay = null }) {
+                        Text("Cancel", color = ObsidianInk)
                     }
                 }
             }
-        }
-        else -> {
-            val isUp = insight.kind == "AMOUNT_UP"
-            val matchedBrand = remember(insight.targetBillName) { findBillBrand("", insight.targetBillName) }
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = if (isUp) Color(0xFFEBE4D7) else Color.White,
-                modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun BillsSummaryBentoCard(
+    leftToPay: Long,
+    totalAmount: Long,
+    paidAmount: Long,
+    paidPercent: Int,
+    paidCount: Int,
+    totalCount: Int,
+    hide: Boolean,
+    onToggleHide: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(TallyCarbon, Color(0xFF1F1C1A), Color(0xFF161618))
+                )
+            )
+            .padding(20.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.Top) {
-                    if (matchedBrand != null) {
-                        BillBrandAvatar(
-                            iconKey = matchedBrand.key,
-                            billName = insight.targetBillName,
-                            fallbackColor = Color(matchedBrand.colorHex),
-                            size = 38.dp,
-                            cornerRadius = 11.dp
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Left to pay",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.72f)
                         )
-                    } else {
-                        Icon(
-                            imageVector = if (isUp) Icons.AutoMirrored.Rounded.CallMade else Icons.AutoMirrored.Rounded.CallReceived,
-                            contentDescription = null,
-                            tint = if (isUp) WarningAmber else ObsidianInk,
-                            modifier = Modifier.size(18.dp).padding(top = 2.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(insight.title, style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                        Spacer(Modifier.height(4.dp))
-                        Text(insight.subtitle, style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                            Text(
-                                text = "Update bill to ${formatNumber(insight.suggestedAmount)}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = ObsidianInk,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable { onAccept() }
-                            )
-                            Text(
-                                text = "Ignore",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MutedInk,
-                                modifier = Modifier.clickable { onDismiss() }
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(TallyCarbonElevated)
+                                .clickable { onToggleHide() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SolarIcon(
+                                iconRes = if (hide) SolarIcons.Eye else SolarIcons.EyeClosed,
+                                contentDescription = "Toggle balance",
+                                tint = Color.White.copy(alpha = 0.8f),
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = formatNumber(leftToPay, hide),
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(100.dp))
+                            .background(Color.White.copy(alpha = 0.1f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "$paidCount of $totalCount bills paid",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (paidCount == totalCount && totalCount > 0) PositivePillBg else Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+
+                // Circular Ring Progress Gauge (widget reference style)
+                Box(
+                    modifier = Modifier.size(94.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
+                        val stroke = 9.dp.toPx()
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.14f),
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = TallyOrange,
+                            startAngle = -90f,
+                            sweepAngle = 360f * (paidPercent / 100f),
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = StrokeCap.Round)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "$paidPercent%",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "paid",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.65f)
+                        )
+                    }
+                }
+            }
+
+            // Bottom 2-column metric strip
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("Total Monthly", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (hide) "••••••" else formatCompact(totalAmount),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Paid So Far", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.6f))
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (hide) "••••••" else formatCompact(paidAmount),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color(0xFF7BE8B0),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -396,11 +570,11 @@ private fun BillInsightCard(
 private fun OverlappingBillsDeck(
     bills: List<BillEntity>,
     hide: Boolean,
-    onTogglePaid: (BillEntity) -> Unit,
+    onRequestConfirmPaid: (BillEntity) -> Unit,
     onEdit: (BillEntity) -> Unit
 ) {
-    val peek = 74.dp
-    val cardHeight = 104.dp
+    val peek = 84.dp
+    val cardHeight = 114.dp
     val totalHeight = cardHeight + peek * (bills.size - 1)
 
     Box(modifier = Modifier.fillMaxWidth().height(totalHeight)) {
@@ -415,7 +589,7 @@ private fun OverlappingBillsDeck(
                     .clip(RoundedCornerShape(22.dp))
                     .background(
                         Brush.linearGradient(
-                            listOf(baseColor, baseColor.copy(alpha = 0.85f))
+                            listOf(baseColor, baseColor.copy(alpha = 0.86f))
                         )
                     )
                     .clickable { onEdit(bill) }
@@ -431,47 +605,76 @@ private fun OverlappingBillsDeck(
                             iconKey = bill.iconKey,
                             billName = bill.name,
                             fallbackColor = baseColor,
-                            size = 38.dp,
-                            cornerRadius = 11.dp,
+                            size = 40.dp,
+                            cornerRadius = 12.dp,
                             onColoredCard = true
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(bill.name, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = bill.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(
                                 text = "Due ${formatOrdinal(bill.dueDay)} · ${bill.cardName}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.78f)
+                                color = Color.White.copy(alpha = 0.82f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
+                    Spacer(Modifier.width(8.dp))
+
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(formatNumber(bill.amount, hide), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = formatNumber(bill.amount, hide),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        // Prominent Payment Status / Confirm Button
                         Box(
                             modifier = Modifier
+                                .testTag("bill_pay_action_${bill.id}")
+                                .minimumInteractiveComponentSize()
                                 .clip(RoundedCornerShape(100.dp))
                                 .background(
                                     when {
-                                        bill.isPaidThisMonth -> Color.Black.copy(alpha = 0.35f)
-                                        bill.isOverdue -> Color(0xFF141416)
-                                        else -> Color.White.copy(alpha = 0.22f)
+                                        bill.isPaidThisMonth -> PositiveGreen
+                                        bill.isOverdue -> TallyOrange
+                                        else -> Color.White
                                     }
                                 )
-                                .clickable { onTogglePaid(bill) }
-                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                                .clickable { onRequestConfirmPaid(bill) }
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = when {
-                                    bill.isPaidThisMonth -> "Paid ✓"
-                                    bill.isOverdue -> "Overdue"
-                                    else -> "Mark paid"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SolarIcon(
+                                    iconRes = if (bill.isPaidThisMonth) SolarIcons.CheckCircle else SolarIcons.Check,
+                                    contentDescription = if (bill.isPaidThisMonth) "Paid" else "Confirm Pay",
+                                    tint = if (bill.isPaidThisMonth || bill.isOverdue) Color.White else ObsidianInk,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = when {
+                                        bill.isPaidThisMonth -> "Paid"
+                                        bill.isOverdue -> "Pay Now"
+                                        else -> "Pay"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (bill.isPaidThisMonth || bill.isOverdue) Color.White else ObsidianInk,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -488,7 +691,12 @@ private fun BillsCalendarGridCard(
 ) {
     val billsByDay = remember(bills) { bills.groupBy { it.dueDay } }
 
-    Surface(shape = RoundedCornerShape(26.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = CardSurface,
+        border = BorderStroke(1.dp, TallyCardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text("December 2026", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             Spacer(Modifier.height(14.dp))
@@ -569,12 +777,13 @@ private fun BillsCalendarGridCard(
 private fun BillCompactRowCard(
     bill: BillEntity,
     hide: Boolean,
-    onTogglePaid: () -> Unit,
+    onRequestConfirmPaid: () -> Unit,
     onEdit: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        color = CardSurface,
+        border = BorderStroke(1.dp, TallyCardBorder),
         onClick = onEdit,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -586,7 +795,7 @@ private fun BillCompactRowCard(
                 iconKey = bill.iconKey,
                 billName = bill.name,
                 fallbackColor = Color(bill.colorHex),
-                size = 40.dp,
+                size = 42.dp,
                 cornerRadius = 12.dp
             )
             Spacer(Modifier.width(12.dp))
@@ -595,20 +804,41 @@ private fun BillCompactRowCard(
                 Text(bill.cardName, style = MaterialTheme.typography.bodySmall, color = MutedInk)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatNumber(bill.amount, hide), style = MaterialTheme.typography.titleSmall, color = ObsidianInk, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { onTogglePaid() }
+                Text(
+                    text = formatNumber(bill.amount, hide),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ObsidianInk,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(100.dp))
+                        .background(
+                            if (bill.isPaidThisMonth) PositivePillBg
+                            else if (bill.isOverdue) TallyOrange
+                            else SubtleSurface
+                        )
+                        .clickable { onRequestConfirmPaid() }
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        tint = if (bill.isPaidThisMonth) PositiveGreen else SubtleInk,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (bill.isPaidThisMonth) "Paid" else "Mark paid", style = MaterialTheme.typography.labelSmall, color = if (bill.isPaidThisMonth) PositiveGreen else MutedInk)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SolarIcon(
+                            iconRes = SolarIcons.CheckCircle,
+                            contentDescription = null,
+                            tint = if (bill.isPaidThisMonth) PositiveGreen else if (bill.isOverdue) Color.White else ObsidianInk,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = if (bill.isPaidThisMonth) "Paid" else if (bill.isOverdue) "Pay Now" else "Pay",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (bill.isPaidThisMonth) PositiveGreen else if (bill.isOverdue) Color.White else ObsidianInk,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }

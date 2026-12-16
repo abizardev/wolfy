@@ -27,6 +27,7 @@ data class UserPreferences(
     val checklistDismissed: Boolean = false,
     val bankPromoDismissed: Boolean = false,
     val cardDetailsVisible: Boolean = true,
+    val autoLogBankPayments: Boolean = true,
     val appLockEnabled: Boolean = false,
     val appLockPin: String = "",
     val appLockMethod: String = "PIN", // PHONE, PIN, PATTERN
@@ -54,6 +55,7 @@ class PreferencesManager(private val context: Context) {
         val CHECKLIST_DISMISSED = booleanPreferencesKey("checklist_dismissed")
         val BANK_PROMO_DISMISSED = booleanPreferencesKey("bank_promo_dismissed")
         val CARD_DETAILS_VISIBLE = booleanPreferencesKey("card_details_visible")
+        val AUTO_LOG_BANK_PAYMENTS = booleanPreferencesKey("auto_log_bank_payments")
         val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val APP_LOCK_PIN = stringPreferencesKey("app_lock_pin")
         val APP_LOCK_METHOD = stringPreferencesKey("app_lock_method")
@@ -80,6 +82,7 @@ class PreferencesManager(private val context: Context) {
             checklistDismissed = p[Keys.CHECKLIST_DISMISSED] ?: false,
             bankPromoDismissed = p[Keys.BANK_PROMO_DISMISSED] ?: false,
             cardDetailsVisible = p[Keys.CARD_DETAILS_VISIBLE] ?: true,
+            autoLogBankPayments = p[Keys.AUTO_LOG_BANK_PAYMENTS] ?: true,
             appLockEnabled = p[Keys.APP_LOCK_ENABLED] ?: false,
             appLockPin = p[Keys.APP_LOCK_PIN] ?: "",
             appLockMethod = p[Keys.APP_LOCK_METHOD] ?: "PIN",
@@ -149,6 +152,10 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setCardDetailsVisible(visible: Boolean) {
         context.worthfulDataStore.edit { it[Keys.CARD_DETAILS_VISIBLE] = visible }
+    }
+
+    suspend fun setAutoLogBankPayments(enabled: Boolean) {
+        context.worthfulDataStore.edit { it[Keys.AUTO_LOG_BANK_PAYMENTS] = enabled }
     }
 
     suspend fun setAppLock(enabled: Boolean, pin: String? = null, method: String? = null) {

@@ -22,11 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -585,8 +580,8 @@ fun BillBrandAvatar(
                 .background(if (onColoredCard) Color.White.copy(alpha = 0.18f) else fallbackColor),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = iconForKey(iconKey),
+            SolarIcon(
+                iconRes = iconForKey(iconKey),
                 contentDescription = billName,
                 tint = Color.White,
                 modifier = Modifier.size(size * 0.54f)
@@ -636,7 +631,7 @@ fun BillBrandPickerGallery(
                     .size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Back", tint = ObsidianInk, modifier = Modifier.size(20.dp))
+                    SolarIcon(SolarIcons.Close, contentDescription = "Back", tint = ObsidianInk, modifier = Modifier.size(20.dp))
                 }
             }
             Text("Choose Bill Brand", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
@@ -670,7 +665,7 @@ fun BillBrandPickerGallery(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Search, contentDescription = null, tint = MutedInk, modifier = Modifier.size(20.dp))
+                SolarIcon(SolarIcons.Search, contentDescription = null, tint = MutedInk, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 BasicTextField(
                     value = search,
@@ -790,7 +785,7 @@ fun BillBrandPickerGallery(
                                                 .background(PrimaryButtonDark),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(12.dp))
+                                            SolarIcon(SolarIcons.Check, contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(12.dp))
                                         }
                                     }
                                 }

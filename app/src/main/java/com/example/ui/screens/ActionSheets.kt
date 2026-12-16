@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,27 +31,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,6 +72,8 @@ import com.example.ui.components.BillBrandAvatar
 import com.example.ui.components.BillBrandPickerGallery
 import com.example.ui.components.CardArtCategory
 import com.example.ui.components.CardColorSwatch
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
 import com.example.ui.components.WorthfulCardFace
 import com.example.ui.components.colorForCategory
 import com.example.ui.components.findBillBrand
@@ -166,7 +152,7 @@ fun AddTransactionSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
 
             Box {
                 Surface(
@@ -179,8 +165,8 @@ fun AddTransactionSheetContent(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = if (txType == "EXPENSE") Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+                        SolarIcon(
+                            iconRes = if (txType == "EXPENSE") SolarIcons.ArrowUp else SolarIcons.ArrowDown,
                             contentDescription = null,
                             tint = ObsidianInk,
                             modifier = Modifier.size(16.dp)
@@ -198,7 +184,7 @@ fun AddTransactionSheetContent(
                 DropdownMenu(expanded = typeMenuOpen, onDismissRequest = { typeMenuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text("Expense") },
-                        leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { SolarIcon(SolarIcons.ArrowUp, null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             txType = "EXPENSE"
                             selectedCategory = "Foods"
@@ -207,7 +193,7 @@ fun AddTransactionSheetContent(
                     )
                     DropdownMenuItem(
                         text = { Text("Income") },
-                        leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null, modifier = Modifier.size(18.dp)) },
+                        leadingIcon = { SolarIcon(SolarIcons.ArrowDown, null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             txType = "INCOME"
                             selectedCategory = "Salary"
@@ -218,7 +204,7 @@ fun AddTransactionSheetContent(
             }
 
             SheetCircleIcon(
-                icon = Icons.Rounded.Check,
+                iconRes = SolarIcons.Check,
                 contentDescription = "Save transaction",
                 bg = if (parsedAmount > 0L) PrimaryButtonDark else Color(0xFF7D7D82),
                 tint = Color.White,
@@ -319,11 +305,11 @@ fun AddTransactionSheetContent(
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.CreditCard, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
+                    SolarIcon(SolarIcons.Card, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(selectedCard?.bankName ?: "Cash / other", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                    SolarIcon(SolarIcons.ChevronDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
                 }
             }
             DropdownMenu(expanded = cardMenuOpen, onDismissRequest = { cardMenuOpen = false }) {
@@ -354,7 +340,7 @@ fun AddTransactionSheetContent(
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.DateRange, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                SolarIcon(SolarIcons.Calendar, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Today · Now", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
             }
@@ -381,7 +367,7 @@ fun AddTransactionSheetContent(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(iconForKey(cat.iconKey), contentDescription = null, tint = catColor, modifier = Modifier.size(16.dp))
+                        SolarIcon(iconForKey(cat.iconKey), contentDescription = null, tint = catColor, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(cat.name, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     }
@@ -399,7 +385,7 @@ fun AddTransactionSheetContent(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.GridView, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                        SolarIcon(SolarIcons.Layers, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("All", style = MaterialTheme.typography.titleSmall, color = MutedInk)
                     }
@@ -434,11 +420,11 @@ fun AddTransactionSheetContent(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Autorenew, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                    SolarIcon(SolarIcons.Repeat, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(if (repeatInterval == "None") "Repeat" else repeatInterval, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                    SolarIcon(SolarIcons.ChevronDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
                 }
             }
             DropdownMenu(expanded = repeatMenuOpen, onDismissRequest = { repeatMenuOpen = false }) {
@@ -490,7 +476,7 @@ fun AddTransactionSheetContent(
         if (editing != null && onDelete != null) {
             Spacer(Modifier.height(16.dp))
             TextButton(onClick = { onDelete(editing.id) }) {
-                Icon(Icons.Rounded.Delete, contentDescription = null, tint = NegativeRed, modifier = Modifier.size(18.dp))
+                SolarIcon(SolarIcons.Trash, contentDescription = null, tint = NegativeRed, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Delete transaction", color = NegativeRed)
             }
@@ -547,7 +533,7 @@ fun QuickLogChatSheetContent(
             .padding(horizontal = 20.dp, vertical = 8.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text(
                 text = "Quick Log",
                 style = MaterialTheme.typography.titleLarge,
@@ -607,7 +593,7 @@ fun QuickLogChatSheetContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PositiveGreen, modifier = Modifier.size(18.dp))
+                            SolarIcon(SolarIcons.CheckCircle, contentDescription = null, tint = PositiveGreen, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "${p.type.lowercase().replaceFirstChar { it.uppercase() }} · ${p.category}",
@@ -680,7 +666,7 @@ fun QuickLogChatSheetContent(
             }
             Spacer(Modifier.width(10.dp))
             SheetCircleIcon(
-                icon = Icons.Rounded.ArrowUpward,
+                iconRes = SolarIcons.ArrowUp,
                 contentDescription = "Parse transaction",
                 bg = if (inputText.isNotBlank()) PrimaryButtonDark else Color(0xFFB5B5BC),
                 tint = Color.White,
@@ -740,7 +726,7 @@ fun ScanReceiptSheetContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Scan Receipt", style = MaterialTheme.typography.titleLarge, color = ObsidianInk, modifier = Modifier.align(Alignment.Center))
         }
 
@@ -767,7 +753,7 @@ fun ScanReceiptSheetContent(
                 )
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+                    SolarIcon(SolarIcons.Camera, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
                     Spacer(Modifier.height(10.dp))
                     Text("Tap to pick a receipt photo", color = Color.White, style = MaterialTheme.typography.titleSmall)
                     Text("Zero-permission Android Photo Picker", color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.bodySmall)
@@ -905,10 +891,10 @@ fun AddCardSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text(if (editing != null) "Edit Card" else "Add Card", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             SheetCircleIcon(
-                icon = Icons.Rounded.Check,
+                iconRes = SolarIcons.Check,
                 contentDescription = "Save card",
                 bg = if (bankName.isNotBlank()) PrimaryButtonDark else Color(0xFF7D7D82),
                 tint = Color.White,
@@ -972,7 +958,7 @@ fun AddCardSheetContent(
                             style = MaterialTheme.typography.labelLarge,
                             color = ObsidianInk
                         )
-                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
+                        SolarIcon(SolarIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
                 }
                 DropdownMenu(expanded = colorMenuOpen, onDismissRequest = { colorMenuOpen = false }) {
@@ -1019,7 +1005,7 @@ fun AddCardSheetContent(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Style, contentDescription = null, tint = Color(0xFF1A73E8), modifier = Modifier.size(18.dp))
+                    SolarIcon(SolarIcons.Card2, contentDescription = null, tint = Color(0xFF1A73E8), modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Designs", style = MaterialTheme.typography.labelLarge, color = ObsidianInk)
                 }
@@ -1036,7 +1022,7 @@ fun AddCardSheetContent(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Image, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                    SolarIcon(SolarIcons.Gallery, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Photo", style = MaterialTheme.typography.labelLarge, color = ObsidianInk)
                 }
@@ -1141,7 +1127,7 @@ fun AddCardSheetContent(
         if (editing != null && onDelete != null) {
             Spacer(Modifier.height(14.dp))
             TextButton(onClick = { onDelete(editing.id) }) {
-                Icon(Icons.Rounded.Delete, contentDescription = null, tint = NegativeRed, modifier = Modifier.size(18.dp))
+                SolarIcon(SolarIcons.Trash, contentDescription = null, tint = NegativeRed, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Remove card", color = NegativeRed)
             }
@@ -1195,10 +1181,10 @@ private fun ChooseCardArtGallery(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Choose Card Art", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             SheetCircleIcon(
-                icon = Icons.Rounded.Check,
+                iconRes = SolarIcons.Check,
                 contentDescription = "Apply design",
                 bg = PrimaryButtonDark,
                 tint = Color.White,
@@ -1218,7 +1204,7 @@ private fun ChooseCardArtGallery(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Search, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
+                SolarIcon(SolarIcons.Search, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 BasicTextField(
                     value = search,
@@ -1391,10 +1377,10 @@ fun AddCashSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Add Cash", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             SheetCircleIcon(
-                icon = Icons.Rounded.Check,
+                iconRes = SolarIcons.Check,
                 contentDescription = "Save cash wallet",
                 bg = PrimaryButtonDark,
                 tint = Color.White,
@@ -1558,10 +1544,10 @@ fun AddBillSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text(if (editing != null) "Edit Bill" else "Add Bill", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             SheetCircleIcon(
-                icon = Icons.Rounded.Check,
+                iconRes = SolarIcons.Check,
                 contentDescription = "Save bill",
                 bg = if (parsed > 0L && name.isNotBlank()) PrimaryButtonDark else Color(0xFF7D7D82),
                 tint = Color.White,
@@ -1634,7 +1620,7 @@ fun AddBillSheetContent(
                     color = ObsidianInk
                 )
                 Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                SolarIcon(SolarIcons.ChevronDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
             }
         }
 
@@ -1723,7 +1709,7 @@ fun AddBillSheetContent(
                     onClick = { category = cat }
                 ) {
                     Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(iconForKey(cat), contentDescription = null, tint = col, modifier = Modifier.size(16.dp))
+                        SolarIcon(iconForKey(cat), contentDescription = null, tint = col, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(cat, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     }
@@ -1794,7 +1780,7 @@ fun AddAssetSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
 
             Surface(shape = RoundedCornerShape(100.dp), color = Color.White) {
                 Row(modifier = Modifier.padding(4.dp)) {
@@ -1814,7 +1800,7 @@ fun AddAssetSheetContent(
             }
 
             SheetCircleIcon(
-                icon = Icons.Rounded.Check,
+                iconRes = SolarIcons.Check,
                 contentDescription = "Save asset",
                 bg = if (parsed > 0L) PrimaryButtonDark else Color(0xFF7D7D82),
                 tint = Color.White,
@@ -1904,7 +1890,7 @@ fun AddAssetSheetContent(
                     onClick = { category = cat }
                 ) {
                     Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(iconForKey(cat), contentDescription = null, tint = col, modifier = Modifier.size(16.dp))
+                        SolarIcon(iconForKey(cat), contentDescription = null, tint = col, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(cat, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     }
@@ -1971,10 +1957,10 @@ fun AddGoalSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text(if (editing != null) "Edit Goal" else "New Goal", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             SheetCircleIcon(
-                icon = Icons.Rounded.Check,
+                iconRes = SolarIcons.Check,
                 contentDescription = "Save goal",
                 bg = if (name.isNotBlank() && target > 0L) PrimaryButtonDark else Color(0xFF7D7D82),
                 tint = Color.White,
@@ -2043,7 +2029,7 @@ fun EditBudgetSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Monthly Budget", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             Spacer(Modifier.size(40.dp))
         }
@@ -2072,7 +2058,7 @@ fun EditBudgetSheetContent(
 
 @Composable
 fun SheetCircleIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    @DrawableRes iconRes: Int,
     contentDescription: String,
     bg: Color,
     tint: Color,
@@ -2088,7 +2074,7 @@ fun SheetCircleIcon(
             .then(if (tag.isNotEmpty()) Modifier.testTag(tag) else Modifier)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
+            SolarIcon(iconRes, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
         }
     }
 }

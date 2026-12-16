@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,11 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.CallMade
-import androidx.compose.material.icons.automirrored.rounded.CallReceived
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -45,12 +38,12 @@ import com.example.data.local.TransactionEntity
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.MutedInk
 import com.example.ui.theme.ObsidianInk
+import com.example.ui.theme.PositiveGreen
 import com.example.ui.theme.SubtleInk
 import com.example.ui.theme.SubtleSurface
 import com.example.ui.theme.TallyCarbon
 import com.example.ui.theme.TallyCarbonElevated
 import com.example.ui.theme.TallyCardBorder
-import com.example.ui.theme.TallyDotMuted
 import com.example.ui.theme.TallyOrange
 import java.util.Calendar
 
@@ -65,7 +58,7 @@ fun TallySpendingActivitySection(
     onOpenCategoryBreakdown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedType by remember { mutableStateOf("EXPENSE") } // "EXPENSE" or "INCOME"
+    var selectedType by remember { mutableStateOf("EXPENSE") }
 
     val filteredTxs = remember(transactions, activeCurrency, selectedType) {
         transactions.filter {
@@ -75,7 +68,6 @@ fun TallySpendingActivitySection(
         }
     }
 
-    // Aggregate amounts into Monday (0) .. Sunday (6) buckets
     val dailyTotals = remember(filteredTxs) {
         val buckets = LongArray(7)
         val cal = Calendar.getInstance()
@@ -106,7 +98,6 @@ fun TallySpendingActivitySection(
     val avgPerDay = remember(totalAmount) { totalAmount / 7L }
     val maxDayAmount = remember(dailyTotals) { dailyTotals.maxOrNull()?.coerceAtLeast(1L) ?: 1L }
 
-    // Top categories for the dark card
     val topCategories = remember(filteredTxs) {
         filteredTxs
             .groupBy { it.category }
@@ -119,7 +110,7 @@ fun TallySpendingActivitySection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Two-tone Editorial Header ("Spending / this week")
+        // Two-tone Editorial Header
         Column {
             Text(
                 text = if (selectedType == "EXPENSE") "Spending" else "Income",
@@ -203,14 +194,10 @@ fun TallySpendingActivitySection(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (selectedType == "EXPENSE") {
-                            Icons.AutoMirrored.Rounded.CallReceived
-                        } else {
-                            Icons.AutoMirrored.Rounded.CallMade
-                        },
+                    SolarIcon(
+                        iconRes = if (selectedType == "EXPENSE") SolarIcons.ArrowLeftDown else SolarIcons.ArrowRightUp,
                         contentDescription = null,
-                        tint = TallyOrange,
+                        tint = if (selectedType == "EXPENSE") TallyOrange else PositiveGreen,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(Modifier.width(5.dp))
@@ -226,35 +213,23 @@ fun TallySpendingActivitySection(
             }
         }
 
-        // Dot-Matrix Weekly Bar Chart Card
+        // Clean Segmented Bar Chart Widget (inspired by widget_908ff1fb.jpg)
         Surface(
             shape = RoundedCornerShape(26.dp),
             color = CardSurface,
             border = BorderStroke(1.dp, TallyCardBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
-                // Floating Carbon Pill Tooltip for Selected Day
+            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)) {
                 val selectedAmount = dailyTotals.getOrElse(selectedDayIdx) { 0L }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(30.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val align = when (selectedDayIdx) {
-                        0 -> Alignment.CenterStart
-                        1 -> Alignment.CenterStart
-                        5, 6 -> Alignment.CenterEnd
-                        else -> Alignment.Center
-                    }
-                    val startPad = if (selectedDayIdx == 1) 28.dp else 0.dp
-                    val endPad = if (selectedDayIdx == 5) 28.dp else 0.dp
                     Surface(
                         shape = RoundedCornerShape(100.dp),
-                        color = TallyCarbon,
-                        modifier = Modifier
-                            .align(align)
-                            .padding(start = startPad, end = endPad)
+                        color = TallyCarbon
                     ) {
                         Text(
                             text = "${WeekDayLabels[selectedDayIdx]} · ${formatCompact(selectedAmount, hideBalances)}",
@@ -264,22 +239,31 @@ fun TallySpendingActivitySection(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                     }
+                    Text(
+                        text = "Avg ${formatCompact(avgPerDay, hideBalances)} / day",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MutedInk,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(16.dp))
 
-                // 7 Interactive Dot-Matrix Columns (3 dots wide x 12 dots tall)
+                // 7 Crisp Segmented Capsule Columns (10 crisp horizontal segments each)
+                val accentColor = if (selectedType == "EXPENSE") TallyOrange else PositiveGreen
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom
                 ) {
                     WeekDayLabels.forEachIndexed { idx, label ->
                         val dayVal = dailyTotals[idx]
                         val isSelected = idx == selectedDayIdx
-                        val filledRows = if (dayVal <= 0L) {
-                            0
+                        val totalSegments = 10
+                        val filledSegments = if (dayVal <= 0L) {
+                            1
                         } else {
-                            ((dayVal.toFloat() / maxDayAmount.toFloat()) * 11f).toInt().coerceIn(2, 11)
+                            ((dayVal.toFloat() / maxDayAmount.toFloat()) * totalSegments).toInt().coerceIn(2, totalSegments)
                         }
 
                         Column(
@@ -288,35 +272,30 @@ fun TallySpendingActivitySection(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable { selectedDayIdx = idx }
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Canvas(
+                            Column(
                                 modifier = Modifier
-                                    .width(26.dp)
-                                    .height(114.dp)
+                                    .fillMaxWidth()
+                                    .height(110.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom)
                             ) {
-                                val cols = 3
-                                val rows = 12
-                                val cellW = size.width / cols
-                                val cellH = size.height / rows
-                                val activeDotRadius = (minOf(cellW, cellH) * 0.34f).coerceAtMost(4.6f)
-                                val mutedDotRadius = (minOf(cellW, cellH) * 0.19f).coerceAtMost(2.5f)
-                                val activeColor = if (isSelected) TallyOrange else TallyCarbon
-
-                                for (r in 0 until rows) {
-                                    // Fill from bottom (row = rows - 1) upwards
-                                    val rowFromBottom = (rows - 1) - r
-                                    val isFilled = rowFromBottom < filledRows
-                                    val cy = r * cellH + cellH / 2f
-                                    for (c in 0 until cols) {
-                                        val cx = c * cellW + cellW / 2f
-                                        drawCircle(
-                                            color = if (isFilled) activeColor else TallyDotMuted,
-                                            radius = if (isFilled) activeDotRadius else mutedDotRadius,
-                                            center = Offset(cx, cy)
-                                        )
-                                    }
+                                for (seg in (totalSegments - 1) downTo 0) {
+                                    val isFilled = dayVal > 0L && seg < filledSegments
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(
+                                                when {
+                                                    isFilled && isSelected -> accentColor
+                                                    isFilled -> TallyCarbon
+                                                    else -> SubtleSurface.copy(alpha = 0.72f)
+                                                }
+                                            )
+                                    )
                                 }
                             }
 
@@ -324,30 +303,16 @@ fun TallySpendingActivitySection(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) ObsidianInk else MutedInk
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) accentColor else MutedInk
                             )
                         }
                     }
                 }
-
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Week 50", style = MaterialTheme.typography.labelMedium, color = SubtleInk)
-                    Text(
-                        text = "Avg ${formatCompact(avgPerDay, hideBalances)} / day",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MutedInk
-                    )
-                }
             }
         }
 
-        // Carbon-Black "Top categories" Progress Card (matches bottom of Screen 3)
+        // Carbon-Black "Top categories" Progress Card
         Surface(
             shape = RoundedCornerShape(26.dp),
             color = TallyCarbon,
@@ -370,8 +335,8 @@ fun TallySpendingActivitySection(
                         ),
                         color = Color.White
                     )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    SolarIcon(
+                        iconRes = SolarIcons.ChevronRight,
                         contentDescription = "See all categories",
                         tint = Color.White.copy(alpha = 0.6f),
                         modifier = Modifier.size(20.dp)
@@ -428,14 +393,14 @@ fun TallySpendingActivitySection(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(5.dp)
+                                    .height(6.dp)
                                     .clip(RoundedCornerShape(100.dp))
                                     .background(Color.White.copy(alpha = 0.12f))
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(progress)
-                                        .height(5.dp)
+                                        .height(6.dp)
                                         .clip(RoundedCornerShape(100.dp))
                                         .background(barColor)
                                 )
@@ -448,7 +413,6 @@ fun TallySpendingActivitySection(
 
                     Spacer(Modifier.height(16.dp))
 
-                    // Bottom dark category pills row (Foods, Travel, Bills, +N)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

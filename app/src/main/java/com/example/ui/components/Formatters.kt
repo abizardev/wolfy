@@ -1,40 +1,7 @@
 package com.example.ui.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.BeachAccess
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.CardGiftcard
-import androidx.compose.material.icons.rounded.Checkroom
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.Flight
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Label
-import androidx.compose.material.icons.rounded.Laptop
-import androidx.compose.material.icons.rounded.MedicalServices
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.SmartToy
-import androidx.compose.material.icons.rounded.TrackChanges
-import androidx.compose.material.icons.rounded.Tv
-import androidx.compose.material.icons.rounded.WaterDrop
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material.icons.rounded.Work
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
@@ -131,43 +98,46 @@ fun formatShortDateTime(millis: Long): String {
 }
 
 fun formatDayHeader(millis: Long): String {
-    val sdf = SimpleDateFormat("EEE, MMM d", Locale.US)
+    val sdf = SimpleDateFormat("EEEE, MMM d", Locale.US)
     return sdf.format(Date(millis))
 }
 
-fun iconForKey(key: String): ImageVector = when (key.lowercase(Locale.ROOT)) {
-    "restaurant", "foods" -> Icons.Rounded.Restaurant
-    "directions_car", "transport", "vehicle" -> Icons.Rounded.DirectionsCar
-    "home", "household", "property", "rent" -> Icons.Rounded.Home
-    "autorenew", "subscriptions" -> Icons.Rounded.Autorenew
-    "health", "medical", "insurance" -> Icons.Rounded.FavoriteBorder
-    "checkroom", "fashion" -> Icons.Rounded.Checkroom
-    "flight", "travel" -> Icons.Rounded.Flight
-    "wifi", "internet" -> Icons.Rounded.Wifi
-    "payments", "cash", "installment" -> Icons.Rounded.Payments
-    "movie", "entertainment", "netflix" -> Icons.Rounded.Movie
-    "spotify", "music" -> Icons.Rounded.MusicNote
-    "youtube" -> Icons.Rounded.PlayCircle
-    "chatgpt" -> Icons.Rounded.SmartToy
-    "cloud", "google_one" -> Icons.Rounded.Cloud
-    "bolt", "electricity" -> Icons.Rounded.Bolt
-    "water" -> Icons.Rounded.WaterDrop
-    "phone" -> Icons.Rounded.PhoneAndroid
-    "tv", "streaming" -> Icons.Rounded.Tv
-    "gym" -> Icons.Rounded.FitnessCenter
-    "account_balance", "savings" -> Icons.Rounded.AccountBalance
-    "trending_up", "investment", "dividend" -> Icons.AutoMirrored.Rounded.TrendingUp
-    "bar_chart", "stock" -> Icons.Rounded.BarChart
-    "description", "bonds" -> Icons.Rounded.Description
-    "work", "salary" -> Icons.Rounded.Work
-    "laptop", "freelance" -> Icons.Rounded.Laptop
-    "card_giftcard", "bonus" -> Icons.Rounded.CardGiftcard
-    "replay", "reimbursement" -> Icons.Rounded.Replay
-    "umbrella" -> Icons.Rounded.BeachAccess
-    "target" -> Icons.Rounded.TrackChanges
-    "credit_card" -> Icons.Rounded.CreditCard
-    "insurance_case" -> Icons.Rounded.MedicalServices
-    else -> Icons.Rounded.Label
+@DrawableRes
+fun iconForKey(key: String): Int = when (key.lowercase(Locale.ROOT)) {
+    "restaurant", "foods", "food", "coffee", "dining" -> SolarIcons.Food
+    "directions_car", "transport", "vehicle", "fuel", "grab", "gojek" -> SolarIcons.Car
+    "home", "household", "property", "rent" -> SolarIcons.Home
+    "autorenew", "subscriptions", "subscription" -> SolarIcons.Repeat
+    "health", "medical", "insurance", "pharmacy" -> SolarIcons.Heart
+    "checkroom", "fashion", "clothes" -> SolarIcons.Fashion
+    "flight", "travel" -> SolarIcons.Plane
+    "wifi", "internet" -> SolarIcons.Wifi
+    "payments", "cash", "installment", "transfer" -> SolarIcons.Banknote
+    "bills", "bill", "utilities" -> SolarIcons.Bill
+    "movie", "entertainment", "netflix" -> SolarIcons.Movie
+    "spotify", "music" -> SolarIcons.Music
+    "youtube" -> SolarIcons.PlayCircle
+    "chatgpt", "ai" -> SolarIcons.Bot
+    "cloud", "google_one", "icloud" -> SolarIcons.Cloud
+    "bolt", "electricity", "pln" -> SolarIcons.Bolt
+    "water", "pdam" -> SolarIcons.Waterdrop
+    "phone", "mobile", "telkomsel" -> SolarIcons.Smartphone
+    "tv", "streaming" -> SolarIcons.Tv
+    "gym", "fitness", "sports" -> SolarIcons.Dumbbell
+    "account_balance", "savings", "bank" -> SolarIcons.Bank
+    "trending_up", "investment", "dividend" -> SolarIcons.GraphUp
+    "bar_chart", "stock" -> SolarIcons.BarChart
+    "description", "bonds" -> SolarIcons.Document
+    "work", "salary", "payroll" -> SolarIcons.Suitcase
+    "laptop", "freelance" -> SolarIcons.Laptop
+    "card_giftcard", "bonus", "gift" -> SolarIcons.Gift
+    "replay", "reimbursement" -> SolarIcons.Restart
+    "umbrella" -> SolarIcons.Umbrella
+    "target" -> SolarIcons.Target
+    "credit_card", "card" -> SolarIcons.Card
+    "insurance_case" -> SolarIcons.MedicalKit
+    "shopping", "groceries", "ecommerce" -> SolarIcons.Bag
+    else -> SolarIcons.Tag
 }
 
 fun colorForCategory(name: String): Color = when (name.lowercase(Locale.ROOT)) {

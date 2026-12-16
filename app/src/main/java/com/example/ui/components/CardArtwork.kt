@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -387,8 +384,8 @@ fun WorthfulCardFace(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         EmvChip()
-                        Icon(
-                            imageVector = Icons.Rounded.Wifi,
+                        SolarIcon(
+                            iconRes = SolarIcons.Wifi,
                             contentDescription = null,
                             tint = primaryTextColor.copy(alpha = 0.72f),
                             modifier = Modifier

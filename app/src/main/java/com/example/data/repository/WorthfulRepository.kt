@@ -220,6 +220,7 @@ class WorthfulRepository(
     suspend fun dismissChecklist() = prefs.dismissChecklist()
     suspend fun dismissBankPromo() = prefs.dismissBankPromo()
     suspend fun setCardDetailsVisible(visible: Boolean) = prefs.setCardDetailsVisible(visible)
+    suspend fun setAutoLogBankPayments(enabled: Boolean) = prefs.setAutoLogBankPayments(enabled)
     suspend fun setAppLock(enabled: Boolean, pin: String? = null, method: String? = null) =
         prefs.setAppLock(enabled, pin, method)
 

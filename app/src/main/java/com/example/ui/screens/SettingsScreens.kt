@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,44 +25,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.Backspace
-import androidx.compose.material.icons.rounded.CardGiftcard
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.List
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Pattern
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.PowerSettingsNew
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -67,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,20 +47,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
 import com.example.data.local.CardEntity
 import com.example.data.local.CategoryEntity
 import com.example.data.local.UserPreferences
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
 import com.example.ui.components.WorthfulCardFace
 import com.example.ui.components.iconForKey
 import com.example.ui.theme.CanvasBackground
@@ -125,7 +94,6 @@ fun SettingsScreen(
     state: WorthfulUiState,
     onToggleDemoMode: (Boolean) -> Unit,
     onToggleCardDetails: (Boolean) -> Unit,
-    onReplayAppTour: () -> Unit,
     onOpenSheet: (ActiveSheet) -> Unit,
     onNavigate: (PrimaryScreen) -> Unit
 ) {
@@ -165,36 +133,24 @@ fun SettingsScreen(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(
-                        shape = CircleShape,
-                        color = CardSurface,
-                        border = BorderStroke(1.dp, TallyCardBorder),
-                        onClick = onReplayAppTour,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.AutoAwesome, contentDescription = "Replay App Tour", tint = ObsidianInk, modifier = Modifier.size(19.dp))
-                        }
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = CardSurface,
-                        border = BorderStroke(1.dp, TallyCardBorder),
-                        onClick = { onOpenSheet(ActiveSheet.AccountSettings) },
-                        modifier = Modifier
-                            .testTag("settings_account_quick_btn")
-                            .size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Person, contentDescription = "Account", tint = ObsidianInk, modifier = Modifier.size(20.dp))
-                        }
+                Surface(
+                    shape = CircleShape,
+                    color = CardSurface,
+                    border = BorderStroke(1.dp, TallyCardBorder),
+                    onClick = { onOpenSheet(ActiveSheet.AccountSettings) },
+                    modifier = Modifier
+                        .testTag("settings_account_quick_btn")
+                        .minimumInteractiveComponentSize()
+                        .size(46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        SolarIcon(SolarIcons.User, contentDescription = "Account", tint = ObsidianInk, modifier = Modifier.size(20.dp))
                     }
                 }
             }
         }
 
-        // Tally Carbon-Black Hero Profile & Premium Card
+        // Carbon-Black Hero Profile Card
         item {
             Surface(
                 shape = RoundedCornerShape(28.dp),
@@ -227,47 +183,36 @@ fun SettingsScreen(
                         }
                     }
 
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .clip(CircleShape)
-                                        .background(TallyOrange),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = state.prefs.username.firstOrNull()?.uppercase() ?: "W",
-                                        color = Color.White,
-                                        fontSize = 19.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "@${state.prefs.username}",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = state.prefs.email.ifBlank { "Local private vault" },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.58f)
-                                    )
-                                }
-                            }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "@${state.prefs.username}",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = state.prefs.email.ifBlank { "Local private vault" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.62f)
+                            )
+                        }
 
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Surface(
                                 shape = RoundedCornerShape(100.dp),
                                 color = TallyCarbonElevated,
-                                border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.12f))
+                                border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.14f))
                             ) {
                                 Text(
                                     text = state.activeCurrency,
@@ -277,98 +222,46 @@ fun SettingsScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(100.dp),
-                                color = TallyOrangeDarkBg,
-                                onClick = { onOpenSheet(ActiveSheet.GetPremiumFree) },
-                                modifier = Modifier.testTag("settings_get_premium_free")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(TallyOrange)
-                                    )
-                                    Spacer(Modifier.width(7.dp))
-                                    Text(
-                                        text = "Get Premium Free · ${state.prefs.trialDaysLeft}d trial",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = TallyOrange,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(TallyOrange)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .offset(x = (-5).dp)
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.88f))
-                                )
-                            }
+                            SolarIcon(
+                                iconRes = SolarIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.6f),
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
             }
         }
 
-        // 4 Tactile Quick-Action Tiles (Screen 2 style: first tile accent orange)
+        // 3 Balanced Quick-Action Tiles (Account, Partner, Cards)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 TallyQuickTile(
-                    icon = Icons.Rounded.Person,
+                    iconRes = SolarIcons.User,
                     label = "Account",
-                    accentOrange = true,
+                    accentDark = true,
                     tag = "settings_account_row",
                     onClick = { onOpenSheet(ActiveSheet.AccountSettings) },
                     modifier = Modifier.weight(1f)
                 )
                 TallyQuickTile(
-                    icon = Icons.Rounded.Group,
+                    iconRes = SolarIcons.UsersGroup,
                     label = "Partner",
-                    accentOrange = false,
+                    accentDark = false,
                     tag = "settings_partner_row",
                     onClick = { onOpenSheet(ActiveSheet.PartnerSettings) },
                     modifier = Modifier.weight(1f)
                 )
                 TallyQuickTile(
-                    icon = Icons.Rounded.CreditCard,
+                    iconRes = SolarIcons.Card,
                     label = "Cards (${state.cards.size})",
-                    accentOrange = false,
+                    accentDark = false,
                     tag = "settings_cards_tile",
                     onClick = { onNavigate(PrimaryScreen.WALLET) },
-                    modifier = Modifier.weight(1f)
-                )
-                TallyQuickTile(
-                    icon = Icons.Rounded.CardGiftcard,
-                    label = "Rewards",
-                    accentOrange = false,
-                    tag = "settings_rewards_tile",
-                    onClick = { onOpenSheet(ActiveSheet.GetPremiumFree) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -459,8 +352,8 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("App Lock", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.6f))
-                            Icon(
-                                imageVector = Icons.Rounded.Fingerprint,
+                            SolarIcon(
+                                iconRes = SolarIcons.Fingerprint,
                                 contentDescription = null,
                                 tint = if (state.prefs.appLockEnabled) TallyOrange else Color.White.copy(alpha = 0.45f),
                                 modifier = Modifier.size(18.dp)
@@ -516,7 +409,7 @@ fun SettingsScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SettingsTintedIcon(Icons.Rounded.CreditCard, SubtleSurface, ObsidianInk)
+                    SettingsTintedIcon(SolarIcons.Card, SubtleSurface, ObsidianInk)
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Card Details", style = MaterialTheme.typography.bodyLarge, color = ObsidianInk)
@@ -534,14 +427,6 @@ fun SettingsScreen(
                         )
                     )
                 }
-                HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-                SettingsRowItem(
-                    icon = Icons.Rounded.AutoAwesome,
-                    iconBg = TallyOrangeSoft,
-                    iconTint = TallyOrange,
-                    title = "Replay the App Tour",
-                    onClick = onReplayAppTour
-                )
             }
         }
 
@@ -549,7 +434,7 @@ fun SettingsScreen(
         item {
             SettingsSectionGroup(title = "Data & Categories") {
                 SettingsRowItem(
-                    icon = Icons.Rounded.ArrowDownward,
+                    iconRes = SolarIcons.ArrowDown,
                     iconBg = SubtleSurface,
                     iconTint = ObsidianInk,
                     title = "Income Categories",
@@ -557,23 +442,15 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsRowItem(
-                    icon = Icons.Rounded.ArrowUpward,
-                    iconBg = TallyOrangeSoft,
-                    iconTint = TallyOrange,
+                    iconRes = SolarIcons.ArrowUp,
+                    iconBg = ObsidianInk,
+                    iconTint = Color.White,
                     title = "Expense Categories",
                     onClick = { onOpenSheet(ActiveSheet.ManageCategories("EXPENSE")) }
                 )
                 HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsRowItem(
-                    icon = Icons.Rounded.Work,
-                    iconBg = SubtleSurface,
-                    iconTint = ObsidianInk,
-                    title = "Asset Categories",
-                    onClick = { onOpenSheet(ActiveSheet.ManageCategories("ASSET")) }
-                )
-                HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-                SettingsRowItem(
-                    icon = Icons.Rounded.CreditCard,
+                    iconRes = SolarIcons.Card,
                     iconBg = SubtleSurface,
                     iconTint = ObsidianInk,
                     title = "Manage Cards",
@@ -582,14 +459,26 @@ fun SettingsScreen(
                 )
             }
         }
+
+        item {
+            Text(
+                text = "Icons by Solar Icon Set (480 Design) — CC BY 4.0",
+                style = MaterialTheme.typography.bodySmall,
+                color = SubtleInk,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+            )
+        }
     }
 }
 
 @Composable
 private fun TallyQuickTile(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     label: String,
-    accentOrange: Boolean,
+    accentDark: Boolean,
     tag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -599,10 +488,12 @@ private fun TallyQuickTile(
         color = CardSurface,
         border = BorderStroke(1.dp, TallyCardBorder),
         onClick = onClick,
-        modifier = modifier.testTag(tag)
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .testTag(tag)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 14.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -610,13 +501,13 @@ private fun TallyQuickTile(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(if (accentOrange) TallyOrange else SubtleSurface),
+                    .background(if (accentDark) ObsidianInk else SubtleSurface),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                SolarIcon(
+                    iconRes = iconRes,
                     contentDescription = label,
-                    tint = if (accentOrange) Color.White else ObsidianInk,
+                    tint = if (accentDark) Color.White else ObsidianInk,
                     modifier = Modifier.size(19.dp)
                 )
             }
@@ -647,7 +538,7 @@ private fun SettingsSectionGroup(title: String, content: @Composable () -> Unit)
 }
 
 @Composable
-private fun SettingsTintedIcon(icon: ImageVector, bg: Color, tint: Color) {
+private fun SettingsTintedIcon(@DrawableRes iconRes: Int, bg: Color, tint: Color) {
     Box(
         modifier = Modifier
             .size(38.dp)
@@ -655,13 +546,13 @@ private fun SettingsTintedIcon(icon: ImageVector, bg: Color, tint: Color) {
             .background(bg),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+        SolarIcon(iconRes, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
     }
 }
 
 @Composable
 private fun SettingsRowItem(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     iconBg: Color,
     iconTint: Color,
     title: String,
@@ -677,7 +568,7 @@ private fun SettingsRowItem(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsTintedIcon(icon, iconBg, iconTint)
+        SettingsTintedIcon(iconRes, iconBg, iconTint)
         Spacer(Modifier.width(14.dp))
         Text(title, style = MaterialTheme.typography.bodyLarge, color = ObsidianInk, modifier = Modifier.weight(1f))
         if (trailingValue != null) {
@@ -692,7 +583,7 @@ private fun SettingsRowItem(
             }
             Spacer(Modifier.width(6.dp))
         }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = SubtleInk, modifier = Modifier.size(18.dp))
+        SolarIcon(SolarIcons.ChevronRight, contentDescription = null, tint = SubtleInk, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -713,7 +604,7 @@ fun DemoDataPromptSheetContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Demo Data", style = MaterialTheme.typography.titleLarge, color = ObsidianInk, modifier = Modifier.align(Alignment.Center))
         }
 
@@ -755,7 +646,7 @@ fun DemoDataPromptSheetContent(
                     .offset(x = 18.dp, y = 4.dp)
             ) {
                 Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(14.dp))
+                    SolarIcon(SolarIcons.Stars, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Demo Data", style = MaterialTheme.typography.labelLarge, color = ObsidianInk)
                 }
@@ -766,9 +657,9 @@ fun DemoDataPromptSheetContent(
         Text("Look around with demo data", style = MaterialTheme.typography.headlineMedium, color = ObsidianInk, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(14.dp))
 
-        DemoGuaranteeRow(Icons.Rounded.Shield, "Your data stays as it is")
-        DemoGuaranteeRow(Icons.Rounded.AutoAwesome, "Every page filled with example data")
-        DemoGuaranteeRow(Icons.Rounded.PowerSettingsNew, "Turn it off anytime with one tap")
+        DemoGuaranteeRow(SolarIcons.Shield, "Your data stays as it is")
+        DemoGuaranteeRow(SolarIcons.Stars, "Every page filled with example data")
+        DemoGuaranteeRow(SolarIcons.Power, "Turn it off anytime with one tap")
 
         Spacer(Modifier.height(22.dp))
         PrimaryPillButton("Turn on demo data", "confirm_turn_on_demo", onClick = onTurnOn)
@@ -786,7 +677,7 @@ fun DemoDataPromptSheetContent(
 }
 
 @Composable
-private fun DemoGuaranteeRow(icon: ImageVector, text: String) {
+private fun DemoGuaranteeRow(@DrawableRes iconRes: Int, text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -800,7 +691,7 @@ private fun DemoGuaranteeRow(icon: ImageVector, text: String) {
                 .background(Color(0xFFE5E5EA)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+            SolarIcon(iconRes, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = ObsidianInk)
@@ -825,7 +716,7 @@ fun GetPremiumFreeSheetContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        SheetCircleIcon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", Color.White, ObsidianInk, onClose)
+        SheetCircleIcon(SolarIcons.ChevronLeft, "Back", Color.White, ObsidianInk, onClose)
         Spacer(Modifier.height(12.dp))
         Text("Get Premium Free", style = MaterialTheme.typography.displayMedium, color = ObsidianInk)
         Spacer(Modifier.height(4.dp))
@@ -852,11 +743,11 @@ fun GetPremiumFreeSheetContent(
         Spacer(Modifier.height(10.dp))
         Surface(shape = RoundedCornerShape(24.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PostRuleRow(Icons.Rounded.Language, "Any public app", "TikTok, Instagram, Threads, X and more.")
+                PostRuleRow(SolarIcons.Global, "Any public app", "TikTok, Instagram, Threads, X and more.")
                 HorizontalDivider(color = HairlineDivider)
-                PostRuleRow(Icons.Rounded.PhoneAndroid, "Worthful on screen", "A screen recording or screenshots.")
+                PostRuleRow(SolarIcons.Smartphone, "Worthful on screen", "A screen recording or screenshots.")
                 HorizontalDivider(color = HairlineDivider)
-                PostRuleRow(Icons.Rounded.Edit, "Your own words", "A sentence of your own, not a repost.")
+                PostRuleRow(SolarIcons.Edit, "Your own words", "A sentence of your own, not a repost.")
             }
         }
 
@@ -905,9 +796,9 @@ private fun PremiumTierRow(views: String, reward: String, desc: String) {
 }
 
 @Composable
-private fun PostRuleRow(icon: ImageVector, title: String, subtitle: String) {
+private fun PostRuleRow(@DrawableRes iconRes: Int, title: String, subtitle: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(20.dp))
+        SolarIcon(iconRes, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column {
             Text(title, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
@@ -944,99 +835,101 @@ fun AccountSettingsSheetContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Account", style = MaterialTheme.typography.titleLarge, color = ObsidianInk, modifier = Modifier.align(Alignment.Center))
         }
 
-        // Profile Card
-        Surface(shape = RoundedCornerShape(24.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(50.dp).clip(CircleShape).background(PrimaryButtonDark),
-                    contentAlignment = Alignment.Center
-                ) {
+        // Profile Card (no profile photo circle, no free trial label)
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = CardSurface,
+            border = BorderStroke(1.dp, TallyCardBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        prefs.username.firstOrNull()?.uppercase() ?: "W",
-                        color = Color.White,
-                        fontSize = 20.sp,
+                        text = "@${prefs.username}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ObsidianInk,
                         fontWeight = FontWeight.Bold
                     )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = prefs.email.ifBlank { "Local private account" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MutedInk
+                    )
                 }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("@${prefs.username}", style = MaterialTheme.typography.titleMedium, color = ObsidianInk)
-                    Text("● Free Trial · ${prefs.trialDaysLeft}d left", style = MaterialTheme.typography.bodySmall, color = PositiveGreen)
-                }
-                Surface(shape = CircleShape, color = SubtleSurface, onClick = { editingName = true }, modifier = Modifier.size(38.dp)) {
+                Surface(
+                    shape = CircleShape,
+                    color = SubtleSurface,
+                    onClick = { editingName = true },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(40.dp)
+                ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit username", tint = MutedInk, modifier = Modifier.size(18.dp))
+                        SolarIcon(SolarIcons.Edit, contentDescription = "Edit username", tint = ObsidianInk, modifier = Modifier.size(18.dp))
                     }
                 }
             }
         }
 
-        // Free trial banner
-        Surface(shape = RoundedCornerShape(22.dp), color = PositivePillBg.copy(alpha = 0.7f), onClick = onOpenPaywall, modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Free trial active", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
-                    Text("${prefs.trialDaysLeft} days left", style = MaterialTheme.typography.bodySmall, color = MutedInk)
-                }
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MutedInk)
-            }
-        }
-
-        // Restore purchases
-        Surface(shape = RoundedCornerShape(22.dp), color = Color.White, onClick = onOpenPaywall, modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                SettingsTintedIcon(Icons.Rounded.Refresh, Color(0xFFFDF0E6), Color(0xFFE06D2B))
-                Spacer(Modifier.width(12.dp))
-                Text("Restore purchases", style = MaterialTheme.typography.bodyLarge, color = ObsidianInk, modifier = Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = SubtleInk)
-            }
-        }
-
-        // Security section
+        // Security section with unified Solar Linear icons
         SettingsSectionGroup(title = "Security") {
             Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                SettingsTintedIcon(Icons.Rounded.Email, Color(0xFFF3EFE2), WarningAmber)
+                SettingsTintedIcon(SolarIcons.Letter, SubtleSurface, ObsidianInk)
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(if (prefs.isEmailVerified) "Email verified" else "Verify your email", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     Text(prefs.email, style = MaterialTheme.typography.bodySmall, color = MutedInk)
                 }
                 if (!prefs.isEmailVerified) {
-                    Surface(shape = RoundedCornerShape(100.dp), color = SubtleSurface, onClick = onVerifyEmail) {
-                        Text("Send Link", style = MaterialTheme.typography.labelLarge, color = ObsidianInk, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = ObsidianInk,
+                        onClick = onVerifyEmail,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Text(
+                            "Send Link",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        )
                     }
                 }
             }
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsRowItem(Icons.Rounded.Key, Color(0xFFFDF3DC), Color(0xFFD69A15), "Change password") {}
+            SettingsRowItem(SolarIcons.Key, SubtleSurface, ObsidianInk, "Change password") {}
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
             SettingsRowItem(
-                Icons.Rounded.Security,
-                Color(0xFFE4F4EE),
-                PositiveGreen,
+                SolarIcons.ShieldCheck,
+                SubtleSurface,
+                ObsidianInk,
                 "Two-step verification",
                 trailingValue = if (prefs.twoStepEnabled) "On" else "Off"
             ) { onToggleTwoStep(!prefs.twoStepEnabled) }
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsRowItem(Icons.Rounded.List, Color(0xFFE8F1FB), Color(0xFF2B6CB0), "Active sessions", trailingValue = "1 device") {}
+            SettingsRowItem(SolarIcons.Smartphone, SubtleSurface, ObsidianInk, "Active sessions", trailingValue = "1 device") {}
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsRowItem(Icons.Rounded.History, Color(0xFFE4F4EE), PositiveGreen, "Account activity") {}
+            SettingsRowItem(SolarIcons.History, SubtleSurface, ObsidianInk, "Account activity") {}
         }
 
         // Danger actions (Log out, Erase data, Delete account)
-        Surface(shape = RoundedCornerShape(24.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = CardSurface,
+            border = BorderStroke(1.dp, TallyCardBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column {
-                DangerRow(Icons.AutoMirrored.Rounded.Logout, "Log out") { confirmLogout = true }
+                DangerRow(SolarIcons.Logout, "Log out") { confirmLogout = true }
                 HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-                DangerRow(Icons.Rounded.DeleteOutline, "Erase data") { confirmErase = true }
+                DangerRow(SolarIcons.Refresh, "Erase data") { confirmErase = true }
                 HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-                DangerRow(Icons.Rounded.Delete, "Delete account") { confirmLogout = true }
+                DangerRow(SolarIcons.Trash, "Delete account") { confirmLogout = true }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -1062,7 +955,7 @@ fun AccountSettingsSheetContent(
         AlertDialog(
             onDismissRequest = { confirmErase = false },
             title = { Text("Erase local data?") },
-            text = { Text("This deletes all your locally stored cards, transactions, bills, assets, and goals from Room.") },
+            text = { Text("This deletes all your locally stored cards, transactions, bills, and budgets from this device.") },
             confirmButton = {
                 TextButton(onClick = { confirmErase = false; onEraseData() }) { Text("Erase", color = NegativeRed) }
             },
@@ -1084,7 +977,7 @@ fun AccountSettingsSheetContent(
 }
 
 @Composable
-private fun DangerRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun DangerRow(@DrawableRes iconRes: Int, label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1092,7 +985,7 @@ private fun DangerRow(icon: ImageVector, label: String, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsTintedIcon(icon, Color(0xFFFDEBEB), NegativeRed)
+        SettingsTintedIcon(iconRes, Color(0xFFFDEBEB), NegativeRed)
         Spacer(Modifier.width(14.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = NegativeRed)
     }
@@ -1119,7 +1012,7 @@ fun AppLockSettingsSheetContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("App Lock", style = MaterialTheme.typography.titleLarge, color = ObsidianInk, modifier = Modifier.align(Alignment.Center))
         }
 
@@ -1148,15 +1041,15 @@ fun AppLockSettingsSheetContent(
         Text("Also locks when you've been away for a minute.", style = MaterialTheme.typography.bodySmall, color = MutedInk)
 
         SettingsSectionGroup(title = "Unlock With") {
-            AppLockMethodRow(Icons.Rounded.PhoneAndroid, Color(0xFFFDEBEB), Color(0xFFE06D6D), "Phone unlock", "Uses device screen lock", prefs.appLockMethod == "PHONE") {
+            AppLockMethodRow(SolarIcons.Smartphone, Color(0xFFFDEBEB), Color(0xFFE06D6D), "Phone unlock", "Uses device screen lock", prefs.appLockMethod == "PHONE") {
                 onUpdateLock(true, prefs.appLockPin.ifEmpty { "123456" }, "PHONE")
             }
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-            AppLockMethodRow(Icons.Rounded.Tag, Color(0xFFE6F0FA), Color(0xFF2B6CB0), "Worthful PIN", "6 digits, just for Worthful", prefs.appLockMethod == "PIN") {
+            AppLockMethodRow(SolarIcons.Tag, Color(0xFFE6F0FA), Color(0xFF2B6CB0), "Worthful PIN", "6 digits, just for Worthful", prefs.appLockMethod == "PIN") {
                 showPinDialog = true
             }
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(horizontal = 16.dp))
-            AppLockMethodRow(Icons.Rounded.Pattern, Color(0xFFFDF3DC), Color(0xFFD69A15), "Worthful pattern", "4 or more dots, just for Worthful", prefs.appLockMethod == "PATTERN") {
+            AppLockMethodRow(SolarIcons.Pattern, Color(0xFFFDF3DC), Color(0xFFD69A15), "Worthful pattern", "4 or more dots, just for Worthful", prefs.appLockMethod == "PATTERN") {
                 showPinDialog = true
             }
         }
@@ -1199,7 +1092,7 @@ fun AppLockSettingsSheetContent(
 
 @Composable
 private fun AppLockMethodRow(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     bg: Color,
     tint: Color,
     title: String,
@@ -1214,7 +1107,7 @@ private fun AppLockMethodRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SettingsTintedIcon(icon, bg, tint)
+        SettingsTintedIcon(iconRes, bg, tint)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
@@ -1246,7 +1139,7 @@ fun AppLockOverlayScreen(
     ) {
         Spacer(Modifier.height(24.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.Lock, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(36.dp))
+            SolarIcon(SolarIcons.Lock, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(36.dp))
             Spacer(Modifier.height(14.dp))
             Text("Enter Worthful PIN", style = MaterialTheme.typography.headlineMedium, color = ObsidianInk)
             if (wrong) {
@@ -1294,7 +1187,7 @@ fun AppLockOverlayScreen(
                                 modifier = Modifier.size(72.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    if (key == "DEL") Icon(Icons.Rounded.Backspace, contentDescription = "Delete", tint = ObsidianInk)
+                                    if (key == "DEL") SolarIcon(SolarIcons.Backspace, contentDescription = "Delete", tint = ObsidianInk, modifier = Modifier.size(22.dp))
                                     else Text(key, style = MaterialTheme.typography.headlineMedium, color = ObsidianInk)
                                 }
                             }
@@ -1329,7 +1222,7 @@ fun PartnerSettingsSheetContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Partner", style = MaterialTheme.typography.titleLarge, color = ObsidianInk, modifier = Modifier.align(Alignment.Center))
         }
 
@@ -1408,12 +1301,12 @@ fun PremiumPaywallSheetContent(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Surface(shape = RoundedCornerShape(100.dp), color = PositivePillBg) {
                 Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = PositiveGreen, modifier = Modifier.size(15.dp))
+                    SolarIcon(SolarIcons.Gift, contentDescription = null, tint = PositiveGreen, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("$trialDaysLeft days left in your free trial", style = MaterialTheme.typography.labelMedium, color = PositiveGreen, fontWeight = FontWeight.Bold)
                 }
             }
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
         }
 
         Spacer(Modifier.height(22.dp))
@@ -1472,7 +1365,7 @@ fun ManageCategoriesSheetContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text(title, style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             Spacer(Modifier.size(44.dp))
         }
@@ -1498,12 +1391,12 @@ fun ManageCategoriesSheetContent(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(iconForKey(cat.iconKey), contentDescription = null, tint = Color(cat.colorHex), modifier = Modifier.size(20.dp))
+                        SolarIcon(iconForKey(cat.iconKey), contentDescription = null, tint = Color(cat.colorHex), modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(12.dp))
                         Text(cat.name, style = MaterialTheme.typography.bodyLarge, color = ObsidianInk, modifier = Modifier.weight(1f))
                         if (!cat.isDefault) {
                             IconButton(onClick = { onDeleteCategory(cat.id) }) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete", tint = NegativeRed, modifier = Modifier.size(18.dp))
+                                SolarIcon(SolarIcons.Trash, contentDescription = "Delete", tint = NegativeRed, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -1529,9 +1422,9 @@ fun StreakInfoSheetContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
         }
-        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFE06D2B), modifier = Modifier.size(48.dp))
+        SolarIcon(SolarIcons.Fire, contentDescription = null, tint = Color(0xFFE06D2B), modifier = Modifier.size(48.dp))
         Spacer(Modifier.height(10.dp))
         Text("$streakCount-day logging streak", style = MaterialTheme.typography.headlineMedium, color = ObsidianInk)
         Spacer(Modifier.height(6.dp))

@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,39 +23,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Reorder
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,20 +40,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.CardEntity
 import com.example.data.local.TransactionEntity
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
 import com.example.ui.components.WorthfulCardFace
 import com.example.ui.components.colorForCategory
 import com.example.ui.components.formatNumber
 import com.example.ui.components.formatShortDateTime
 import com.example.ui.components.iconForKey
 import com.example.ui.theme.CanvasBackground
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.HairlineDivider
 import com.example.ui.theme.MutedInk
 import com.example.ui.theme.NegativeRed
@@ -85,6 +69,9 @@ import com.example.ui.theme.PositivePillBg
 import com.example.ui.theme.PrimaryButtonDark
 import com.example.ui.theme.SubtleInk
 import com.example.ui.theme.SubtleSurface
+import com.example.ui.theme.TallyCardBorder
+import com.example.ui.theme.TallyOrange
+import com.example.ui.theme.TallyOrangeSoft
 import com.example.ui.theme.WarningAmber
 import com.example.ui.viewmodel.ActiveSheet
 import com.example.ui.viewmodel.CardSort
@@ -161,8 +148,8 @@ fun WalletScreen(
                             color = ObsidianInk
                         )
                         Spacer(Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                        SolarIcon(
+                            iconRes = SolarIcons.ChevronDown,
                             contentDescription = "Switch wallet group",
                             tint = MutedInk,
                             modifier = Modifier.size(22.dp)
@@ -177,20 +164,20 @@ fun WalletScreen(
                             .background(Color.White)
                     ) {
                         listOf(
-                            WalletFilter.ALL to Icons.Rounded.Wallet,
-                            WalletFilter.CREDIT to Icons.Rounded.CreditCard,
-                            WalletFilter.DEBIT to Icons.Rounded.CreditCard,
-                            WalletFilter.EWALLET to Icons.Rounded.AccountBalanceWallet,
-                            WalletFilter.OTHER to Icons.Rounded.MoreHoriz
-                        ).forEach { (filter, icon) ->
+                            WalletFilter.ALL to SolarIcons.Wallet,
+                            WalletFilter.CREDIT to SolarIcons.Card,
+                            WalletFilter.DEBIT to SolarIcons.Card2,
+                            WalletFilter.EWALLET to SolarIcons.Wallet,
+                            WalletFilter.OTHER to SolarIcons.MoreDots
+                        ).forEach { (filter, iconRes) ->
                             DropdownMenuItem(
                                 text = { Text(filter.label, fontWeight = if (state.nav.walletFilter == filter) FontWeight.Bold else FontWeight.Normal) },
                                 leadingIcon = {
                                     if (state.nav.walletFilter == filter) {
-                                        Icon(Icons.Rounded.Check, null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                                        SolarIcon(SolarIcons.Check, null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                                     }
                                 },
-                                trailingIcon = { Icon(icon, null, tint = ObsidianInk, modifier = Modifier.size(18.dp)) },
+                                trailingIcon = { SolarIcon(iconRes, null, tint = ObsidianInk, modifier = Modifier.size(18.dp)) },
                                 onClick = {
                                     onSelectFilter(filter)
                                     filterMenuOpen = false
@@ -205,8 +192,8 @@ fun WalletScreen(
                                     Text(state.nav.cardSort.label, style = MaterialTheme.typography.labelSmall, color = MutedInk)
                                 }
                             },
-                            leadingIcon = { Icon(Icons.Rounded.SwapVert, null, modifier = Modifier.size(18.dp)) },
-                            trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, modifier = Modifier.size(18.dp)) },
+                            leadingIcon = { SolarIcon(SolarIcons.SortVertical, null, modifier = Modifier.size(18.dp)) },
+                            trailingIcon = { SolarIcon(SolarIcons.ChevronRight, null, modifier = Modifier.size(18.dp)) },
                             onClick = {
                                 filterMenuOpen = false
                                 sortMenuOpen = true
@@ -214,7 +201,7 @@ fun WalletScreen(
                         )
                         DropdownMenuItem(
                             text = { Text(if (reorderMode) "Done Reordering" else "Reorder Cards") },
-                            leadingIcon = { Icon(Icons.Rounded.Reorder, null, modifier = Modifier.size(18.dp)) },
+                            leadingIcon = { SolarIcon(SolarIcons.Reorder, null, modifier = Modifier.size(18.dp)) },
                             onClick = {
                                 reorderMode = !reorderMode
                                 filterMenuOpen = false
@@ -232,7 +219,7 @@ fun WalletScreen(
                                 text = { Text(sortOpt.label) },
                                 trailingIcon = {
                                     if (state.nav.cardSort == sortOpt) {
-                                        Icon(Icons.Rounded.Check, null, modifier = Modifier.size(16.dp))
+                                        SolarIcon(SolarIcons.Check, null, modifier = Modifier.size(16.dp))
                                     }
                                 },
                                 onClick = {
@@ -244,7 +231,7 @@ fun WalletScreen(
                     }
                 }
 
-                // Right pills: Star + Streak Flame | Home (Overview)
+                // Right pills: Streak Flame + Overview Shortcut
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -252,62 +239,42 @@ fun WalletScreen(
                     Surface(
                         shape = RoundedCornerShape(100.dp),
                         color = Color.White,
+                        border = BorderStroke(1.dp, TallyCardBorder),
                         onClick = { onOpenSheet(ActiveSheet.StreakInfo) },
                         modifier = Modifier.testTag("wallet_streak_pill")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(Icons.Rounded.StarOutline, contentDescription = "Premium", tint = ObsidianInk, modifier = Modifier.size(20.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.LocalFireDepartment, contentDescription = "Streak", tint = ObsidianInk, modifier = Modifier.size(19.dp))
-                                Spacer(Modifier.width(3.dp))
-                                Text("${state.activeStreak}", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
-                            }
+                            SolarIcon(SolarIcons.Fire, contentDescription = "Streak", tint = TallyOrange, modifier = Modifier.size(18.dp))
+                            Text("${state.activeStreak}d", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                         }
                     }
 
                     Surface(
                         shape = CircleShape,
                         color = Color.White,
+                        border = BorderStroke(1.dp, TallyCardBorder),
                         onClick = { onNavigate(PrimaryScreen.OVERVIEW) },
                         modifier = Modifier
                             .testTag("wallet_overview_shortcut")
                             .size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Home, contentDescription = "Overview", tint = ObsidianInk, modifier = Modifier.size(20.dp))
+                            SolarIcon(SolarIcons.PieChart, contentDescription = "Overview", tint = ObsidianInk, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
             }
         }
 
-        // Get Started Checklist Card (matches screenshot 014)
-        if (showChecklist) {
-            item {
-                GetStartedChecklistCard(
-                    hasCard = state.cards.isNotEmpty(),
-                    hasTransaction = state.transactions.isNotEmpty(),
-                    hasBill = state.bills.isNotEmpty(),
-                    hasAsset = state.assets.isNotEmpty(),
-                    hasBudget = state.prefs.monthlyBudget > 0L,
-                    onDismiss = onDismissChecklist,
-                    onAddCard = { onOpenSheet(ActiveSheet.AddCard()) },
-                    onAddTransaction = { onOpenSheet(ActiveSheet.AddTransaction()) },
-                    onAddBill = { onOpenSheet(ActiveSheet.AddBill()) },
-                    onAddAsset = { onOpenSheet(ActiveSheet.AddAsset()) },
-                    onSetBudget = { onOpenSheet(ActiveSheet.EditBudget) },
-                    onOpenDemoPrompt = { onOpenSheet(ActiveSheet.DemoDataPrompt) }
-                )
-            }
-        }
-
-        // Remaining Summary Card (adapts cleanly by selected filter: All vs Credit vs Debit/etc.)
+        // Orange Fluted Hero Card + Action Pills (adapted from green reference image_06db2045.png)
         item {
-            WalletRemainingCard(
+            WalletOrangeHeroCard(
+                username = state.prefs.username,
+                currency = state.activeCurrency,
                 filter = state.nav.walletFilter,
                 allCards = sortedCards,
                 creditCards = creditCards,
@@ -316,6 +283,40 @@ fun WalletScreen(
                 otherCards = otherCards,
                 hideBalances = hide,
                 onToggleHide = onToggleHideBalances,
+                onAddTransaction = { onOpenSheet(ActiveSheet.AddTransaction()) },
+                onAddCard = { onOpenSheet(ActiveSheet.AddCard()) },
+                onOpenQuickMenu = { onOpenSheet(ActiveSheet.QuickActions) }
+            )
+        }
+
+        // Get Started Checklist Card (4 core steps without Assets)
+        if (showChecklist) {
+            item {
+                GetStartedChecklistCard(
+                    hasCard = state.cards.isNotEmpty(),
+                    hasTransaction = state.transactions.isNotEmpty(),
+                    hasBill = state.bills.isNotEmpty(),
+                    hasBudget = state.prefs.monthlyBudget > 0L,
+                    onDismiss = onDismissChecklist,
+                    onAddCard = { onOpenSheet(ActiveSheet.AddCard()) },
+                    onAddTransaction = { onOpenSheet(ActiveSheet.AddTransaction()) },
+                    onAddBill = { onOpenSheet(ActiveSheet.AddBill()) },
+                    onSetBudget = { onOpenSheet(ActiveSheet.EditBudget) },
+                    onOpenDemoPrompt = { onOpenSheet(ActiveSheet.DemoDataPrompt) }
+                )
+            }
+        }
+
+        // Remaining Breakdown Card
+        item {
+            WalletBreakdownSummaryCard(
+                filter = state.nav.walletFilter,
+                allCards = sortedCards,
+                creditCards = creditCards,
+                debitCards = debitCards,
+                ewalletCards = ewalletCards,
+                otherCards = otherCards,
+                hideBalances = hide,
                 onFilterTap = onSelectFilter
             )
         }
@@ -345,10 +346,10 @@ fun WalletScreen(
                             ) {
                                 Text(card.bankName, style = MaterialTheme.typography.bodyLarge, color = ObsidianInk, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { onReorderCard(card, true) }, enabled = idx > 0) {
-                                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Move up")
+                                    SolarIcon(SolarIcons.ChevronUp, contentDescription = "Move up")
                                 }
                                 IconButton(onClick = { onReorderCard(card, false) }, enabled = idx < filteredCards.lastIndex) {
-                                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Move down")
+                                    SolarIcon(SolarIcons.ChevronDown, contentDescription = "Move down")
                                 }
                             }
                         }
@@ -369,7 +370,7 @@ fun WalletScreen(
                         modifier = Modifier.padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(Icons.Rounded.CreditCard, contentDescription = null, tint = MutedInk, modifier = Modifier.size(40.dp))
+                        SolarIcon(SolarIcons.Card, contentDescription = null, tint = MutedInk, modifier = Modifier.size(40.dp))
                         Spacer(Modifier.height(10.dp))
                         Text("No cards here yet", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
                         Spacer(Modifier.height(4.dp))
@@ -461,7 +462,9 @@ private fun OverlappingCardDeck(
 }
 
 @Composable
-private fun WalletRemainingCard(
+private fun WalletOrangeHeroCard(
+    username: String,
+    currency: String,
     filter: WalletFilter,
     allCards: List<CardEntity>,
     creditCards: List<CardEntity>,
@@ -470,7 +473,9 @@ private fun WalletRemainingCard(
     otherCards: List<CardEntity>,
     hideBalances: Boolean,
     onToggleHide: () -> Unit,
-    onFilterTap: (WalletFilter) -> Unit
+    onAddTransaction: () -> Unit,
+    onAddCard: () -> Unit,
+    onOpenQuickMenu: () -> Unit
 ) {
     val activeList = when (filter) {
         WalletFilter.ALL -> allCards
@@ -480,48 +485,311 @@ private fun WalletRemainingCard(
         WalletFilter.OTHER -> otherCards
     }
     val remainingTotal = activeList.sumOf { it.remainingAmount }
+    val heroTitle = if (filter == WalletFilter.ALL) "MAIN WALLET" else "${filter.label.uppercase()} WALLET"
 
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = Color.White,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text("Remaining", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = formatNumber(remainingTotal, hide = hideBalances),
-                    style = MaterialTheme.typography.displayLarge,
-                    color = ObsidianInk
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(16.dp, RoundedCornerShape(30.dp))
+            .clip(RoundedCornerShape(30.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF9C2208),
+                        Color(0xFFD93611),
+                        TallyOrange
+                    )
                 )
-                Surface(
-                    shape = CircleShape,
-                    color = SubtleSurface,
-                    onClick = onToggleHide,
-                    modifier = Modifier
-                        .testTag("wallet_hide_balance_toggle")
-                        .size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (hideBalances) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                            contentDescription = "Toggle balance visibility",
-                            tint = MutedInk,
-                            modifier = Modifier.size(18.dp)
+            )
+            .padding(14.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Inner Fluted / Ribbed Orange Balance Card (matches green reference adapted to Orange)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(24.dp))
+            ) {
+                // Ribbed vertical gradient stripes drawn inside the hero card
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF1F0A04),
+                                Color(0xFF7B1C07),
+                                Color(0xFFD63B14),
+                                Color(0xFF280D05)
+                            ),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height)
                         )
+                    )
+                    val stripeCount = 26
+                    val stripeWidth = size.width / stripeCount
+                    for (i in 0 until stripeCount) {
+                        val x = i * stripeWidth
+                        val alpha = if (i % 2 == 0) 0.14f else 0.03f
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color(0xFFFF936B).copy(alpha = alpha),
+                                    Color.Black.copy(alpha = 0.18f)
+                                ),
+                                startX = x,
+                                endX = x + stripeWidth
+                            ),
+                            topLeft = Offset(x, 0f),
+                            size = Size(stripeWidth, size.height)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 18.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = heroTitle,
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = Color.White.copy(alpha = 0.16f),
+                            border = BorderStroke(0.6.dp, Color.White.copy(alpha = 0.25f))
+                        ) {
+                            Text(
+                                text = currency,
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(22.dp))
+
+                    Text(
+                        text = formatNumber(remainingTotal, hide = hideBalances),
+                        color = Color.White,
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.8).sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Spacer(Modifier.height(22.dp))
+
+                    // Bottom frosted glass identity & visibility capsule inside hero card
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = Color.White.copy(alpha = 0.14f),
+                        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = username.uppercase(),
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .testTag("wallet_hide_balance_toggle")
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(100.dp))
+                                    .clickable { onToggleHide() }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                SolarIcon(
+                                    iconRes = if (hideBalances) SolarIcons.Eye else SolarIcons.EyeClosed,
+                                    contentDescription = "Toggle balance visibility",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "${activeList.size} cards",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
-            HorizontalDivider(color = HairlineDivider)
-            Spacer(Modifier.height(12.dp))
+            // Bottom Action Pills Row matching image_06db2045.png: [Add Tx] [Add Card] [Grid Menu]
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(100.dp),
+                    color = Color.White,
+                    shadowElevation = 4.dp,
+                    onClick = onAddTransaction,
+                    modifier = Modifier
+                        .testTag("hero_add_tx_button")
+                        .weight(1f)
+                        .height(52.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(ObsidianInk),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SolarIcon(
+                                iconRes = SolarIcons.ArrowRightUp,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Add Tx",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = ObsidianInk,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
 
+                Surface(
+                    shape = RoundedCornerShape(100.dp),
+                    color = Color.White,
+                    shadowElevation = 4.dp,
+                    onClick = onAddCard,
+                    modifier = Modifier
+                        .testTag("hero_add_card_button")
+                        .weight(1f)
+                        .height(52.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(ObsidianInk),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SolarIcon(
+                                iconRes = SolarIcons.Card,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Add Card",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = ObsidianInk,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                // Circular Quick Actions Launcher (replaces bottom red '+' FAB!)
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 4.dp,
+                    onClick = onOpenQuickMenu,
+                    modifier = Modifier
+                        .testTag("dock_plus_button")
+                        .size(52.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(5.dp)
+                            .clip(CircleShape)
+                            .background(TallyOrangeSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        SolarIcon(
+                            iconRes = SolarIcons.Overview,
+                            contentDescription = "Quick Actions",
+                            tint = TallyOrange,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletBreakdownSummaryCard(
+    filter: WalletFilter,
+    allCards: List<CardEntity>,
+    creditCards: List<CardEntity>,
+    debitCards: List<CardEntity>,
+    ewalletCards: List<CardEntity>,
+    otherCards: List<CardEntity>,
+    hideBalances: Boolean,
+    onFilterTap: (WalletFilter) -> Unit
+) {
+    val activeList = when (filter) {
+        WalletFilter.ALL -> allCards
+        WalletFilter.CREDIT -> creditCards
+        WalletFilter.DEBIT -> debitCards
+        WalletFilter.EWALLET -> ewalletCards
+        WalletFilter.OTHER -> otherCards
+    }
+    if (activeList.isEmpty()) return
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = CardSurface,
+        border = BorderStroke(1.dp, TallyCardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
             when {
                 filter == WalletFilter.ALL && allCards.size > 1 -> {
                     val creditRem = creditCards.sumOf { it.remainingAmount }
@@ -536,40 +804,46 @@ private fun WalletRemainingCard(
 
                     if (creditCards.isNotEmpty()) {
                         WalletBreakdownRow(
-                            icon = Icons.Rounded.CreditCard,
+                            iconRes = SolarIcons.Card,
                             title = "Credit",
                             subtitle = "${creditCards.size} card${if (creditCards.size > 1) "s" else ""}",
                             amount = formatNumber(creditRem, hideBalances),
                             amountSub = "left · $creditPct% used",
                             onClick = { onFilterTap(WalletFilter.CREDIT) }
                         )
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
+                        if (debitCards.isNotEmpty() || ewalletCards.isNotEmpty() || otherCards.isNotEmpty()) {
+                            HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
+                        }
                     }
                     if (debitCards.isNotEmpty()) {
                         WalletBreakdownRow(
-                            icon = Icons.Rounded.CreditCard,
+                            iconRes = SolarIcons.Card2,
                             title = "Debit",
                             subtitle = "${debitCards.size} card${if (debitCards.size > 1) "s" else ""}",
                             amount = formatNumber(debitRem, hideBalances),
                             amountSub = "balance",
                             onClick = { onFilterTap(WalletFilter.DEBIT) }
                         )
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
+                        if (ewalletCards.isNotEmpty() || otherCards.isNotEmpty()) {
+                            HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
+                        }
                     }
                     if (ewalletCards.isNotEmpty()) {
                         WalletBreakdownRow(
-                            icon = Icons.Rounded.AccountBalanceWallet,
+                            iconRes = SolarIcons.Wallet,
                             title = "E-wallet",
                             subtitle = "${ewalletCards.size} card${if (ewalletCards.size > 1) "s" else ""}",
                             amount = formatNumber(ewalletRem, hideBalances),
                             amountSub = "balance",
                             onClick = { onFilterTap(WalletFilter.EWALLET) }
                         )
-                        HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
+                        if (otherCards.isNotEmpty()) {
+                            HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 8.dp))
+                        }
                     }
                     if (otherCards.isNotEmpty()) {
                         WalletBreakdownRow(
-                            icon = Icons.Rounded.Wallet,
+                            iconRes = SolarIcons.Box,
                             title = "Other",
                             subtitle = "Loan, PayLater, cash",
                             amount = formatNumber(otherRem, hideBalances),
@@ -592,8 +866,6 @@ private fun WalletRemainingCard(
                     val pct = if (startMonth > 0) ((used * 100L) / startMonth).toInt() else 0
                     KeyValueMetricRow("Start of month", null, formatNumber(startMonth, hideBalances))
                     Spacer(Modifier.height(8.dp))
-                    KeyValueMetricRow("Money in", null, "0")
-                    Spacer(Modifier.height(8.dp))
                     KeyValueMetricRow("Used", "$pct%", formatNumber(used, hideBalances))
                 }
             }
@@ -603,7 +875,7 @@ private fun WalletRemainingCard(
 
 @Composable
 private fun WalletBreakdownRow(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     subtitle: String,
     amount: String,
@@ -624,7 +896,7 @@ private fun WalletBreakdownRow(
                 .background(SubtleSurface),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
+            SolarIcon(iconRes, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -658,17 +930,15 @@ private fun GetStartedChecklistCard(
     hasCard: Boolean,
     hasTransaction: Boolean,
     hasBill: Boolean,
-    hasAsset: Boolean,
     hasBudget: Boolean,
     onDismiss: () -> Unit,
     onAddCard: () -> Unit,
     onAddTransaction: () -> Unit,
     onAddBill: () -> Unit,
-    onAddAsset: () -> Unit,
     onSetBudget: () -> Unit,
     onOpenDemoPrompt: () -> Unit
 ) {
-    val completedCount = listOf(hasCard, hasTransaction, hasBill, hasAsset, hasBudget).count { it }
+    val completedCount = listOf(hasCard, hasTransaction, hasBill, hasBudget).count { it }
 
     Surface(
         shape = RoundedCornerShape(26.dp),
@@ -683,11 +953,11 @@ private fun GetStartedChecklistCard(
             ) {
                 Text("Get started", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("$completedCount of 5", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
+                    Text("$completedCount of 4", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
                     Spacer(Modifier.width(8.dp))
                     Surface(shape = CircleShape, color = SubtleSurface, onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Dismiss checklist", tint = MutedInk, modifier = Modifier.size(15.dp))
+                            SolarIcon(SolarIcons.Close, contentDescription = "Dismiss checklist", tint = MutedInk, modifier = Modifier.size(15.dp))
                         }
                     }
                 }
@@ -703,7 +973,7 @@ private fun GetStartedChecklistCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(completedCount / 5f)
+                        .fillMaxWidth(completedCount / 4f)
                         .height(5.dp)
                         .clip(RoundedCornerShape(100.dp))
                         .background(ObsidianInk)
@@ -714,7 +984,6 @@ private fun GetStartedChecklistCard(
             ChecklistRow("Add a wallet", hasCard, onAddCard)
             ChecklistRow("Log a transaction", hasTransaction, onAddTransaction)
             ChecklistRow("Add a bill", hasBill, onAddBill)
-            ChecklistRow("Add savings or an asset", hasAsset, onAddAsset)
             ChecklistRow("Set a monthly budget", hasBudget, onSetBudget)
 
             HorizontalDivider(color = HairlineDivider, modifier = Modifier.padding(vertical = 10.dp))
@@ -727,7 +996,7 @@ private fun GetStartedChecklistCard(
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                SolarIcon(SolarIcons.Stars, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 Text("Look around with demo data", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
             }
@@ -744,8 +1013,8 @@ private fun ChecklistRow(label: String, done: Boolean, onClick: () -> Unit) {
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+        SolarIcon(
+            iconRes = if (done) SolarIcons.CheckCircle else SolarIcons.Circle,
             contentDescription = null,
             tint = if (done) ObsidianInk else SubtleInk,
             modifier = Modifier.size(22.dp)
@@ -758,7 +1027,7 @@ private fun ChecklistRow(label: String, done: Boolean, onClick: () -> Unit) {
             modifier = Modifier.weight(1f)
         )
         if (!done) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = SubtleInk, modifier = Modifier.size(18.dp))
+            SolarIcon(SolarIcons.ChevronRight, contentDescription = null, tint = SubtleInk, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -805,18 +1074,18 @@ fun CardDetailSheetContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SheetCircleIcon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Back", Color.White, ObsidianInk, onClose)
+                    SheetCircleIcon(SolarIcons.ChevronLeft, "Back", Color.White, ObsidianInk, onClose)
 
                     Surface(shape = RoundedCornerShape(100.dp), color = Color.White) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous month", tint = MutedInk, modifier = Modifier.size(20.dp).clickable { onPrevMonth() })
+                            SolarIcon(SolarIcons.ChevronLeft, contentDescription = "Previous month", tint = MutedInk, modifier = Modifier.size(20.dp).clickable { onPrevMonth() })
                             Spacer(Modifier.width(6.dp))
                             Text(monthLabel, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                             Spacer(Modifier.width(6.dp))
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Next month", tint = MutedInk, modifier = Modifier.size(20.dp).clickable { onNextMonth() })
+                            SolarIcon(SolarIcons.ChevronRight, contentDescription = "Next month", tint = MutedInk, modifier = Modifier.size(20.dp).clickable { onNextMonth() })
                         }
                     }
 
@@ -827,9 +1096,9 @@ fun CardDetailSheetContent(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.Search, contentDescription = "Search", tint = ObsidianInk, modifier = Modifier.size(18.dp))
-                                Icon(
-                                    Icons.Rounded.MoreHoriz,
+                                SolarIcon(SolarIcons.Search, contentDescription = "Search", tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                                SolarIcon(
+                                    SolarIcons.MoreDots,
                                     contentDescription = "Card options",
                                     tint = ObsidianInk,
                                     modifier = Modifier
@@ -841,12 +1110,12 @@ fun CardDetailSheetContent(
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text("Edit card") },
-                                leadingIcon = { Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(18.dp)) },
+                                leadingIcon = { SolarIcon(SolarIcons.Edit, null, modifier = Modifier.size(18.dp)) },
                                 onClick = { menuOpen = false; onEditCard() }
                             )
                             DropdownMenuItem(
                                 text = { Text("Delete card", color = NegativeRed) },
-                                leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = NegativeRed, modifier = Modifier.size(18.dp)) },
+                                leadingIcon = { SolarIcon(SolarIcons.Trash, null, tint = NegativeRed, modifier = Modifier.size(18.dp)) },
                                 onClick = { menuOpen = false; onDeleteCard() }
                             )
                         }
@@ -992,7 +1261,7 @@ fun CardDetailSheetContent(
                                             .background(catColor.copy(alpha = 0.14f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(iconForKey(tx.category), contentDescription = null, tint = catColor, modifier = Modifier.size(18.dp))
+                                        SolarIcon(iconForKey(tx.category), contentDescription = null, tint = catColor, modifier = Modifier.size(18.dp))
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
@@ -1061,7 +1330,7 @@ fun CardDetailSheetContent(
                 modifier = Modifier.size(52.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add transaction", tint = ObsidianInk)
+                    SolarIcon(SolarIcons.Add, contentDescription = "Add transaction", tint = ObsidianInk, modifier = Modifier.size(22.dp))
                 }
             }
         }

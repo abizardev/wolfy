@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,38 +32,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.CardGiftcard
-import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.MedicalServices
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.Tv
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -85,7 +60,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -101,6 +75,8 @@ import com.example.R
 import com.example.data.local.BillEntity
 import com.example.data.local.CardEntity
 import com.example.ui.components.CardColorSwatch
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
 import com.example.ui.components.WorthfulCardFace
 import com.example.ui.components.currencySymbol
 import com.example.ui.components.formatNumber
@@ -223,8 +199,8 @@ fun AuthWelcomeScreen(
             colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
             border = BorderStroke(1.dp, Color(0xFFD5D5DC))
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Email,
+            SolarIcon(
+                iconRes = SolarIcons.Letter,
                 contentDescription = null,
                 tint = ObsidianInk,
                 modifier = Modifier.size(20.dp)
@@ -331,7 +307,7 @@ private fun EmailSignUpSheetContent(
                     .align(Alignment.CenterStart)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ObsidianInk)
+                    SolarIcon(SolarIcons.Close, contentDescription = "Close", tint = ObsidianInk, modifier = Modifier.size(20.dp))
                 }
             }
             Text(
@@ -410,10 +386,11 @@ private fun EmailSignUpSheetContent(
                         }
                     )
                     IconButton(onClick = { showPassword = !showPassword }) {
-                        Icon(
-                            imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        SolarIcon(
+                            iconRes = if (showPassword) SolarIcons.EyeClosed else SolarIcons.Eye,
                             contentDescription = "Toggle password",
-                            tint = MutedInk
+                            tint = MutedInk,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -480,8 +457,8 @@ private fun ValidationHintRow(label: String, hint: String, valid: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 3.dp)
     ) {
-        Icon(
-            imageVector = if (valid) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+        SolarIcon(
+            iconRes = if (valid) SolarIcons.CheckCircle else SolarIcons.Circle,
             contentDescription = null,
             tint = if (valid) PositiveGreen else SubtleInk,
             modifier = Modifier.size(18.dp)
@@ -498,21 +475,21 @@ private fun ValidationHintRow(label: String, hint: String, valid: Boolean) {
 
 private data class OnboardingBillOption(
     val name: String,
-    val icon: ImageVector,
+    @DrawableRes val iconRes: Int,
     val iconKey: String,
     val defaultDay: Int,
     val category: String
 )
 
 private val presetBillOptions = listOf(
-    OnboardingBillOption("Electricity", Icons.Rounded.Bolt, "bolt", 5, "Household"),
-    OnboardingBillOption("Internet", Icons.Rounded.Wifi, "wifi", 12, "Internet"),
-    OnboardingBillOption("Phone", Icons.Rounded.PhoneAndroid, "phone", 15, "Internet"),
-    OnboardingBillOption("Rent", Icons.Rounded.Home, "home", 1, "Household"),
-    OnboardingBillOption("Streaming", Icons.Rounded.Tv, "tv", 25, "Subscriptions"),
-    OnboardingBillOption("Music", Icons.Rounded.MusicNote, "music", 26, "Subscriptions"),
-    OnboardingBillOption("Insurance", Icons.Rounded.MedicalServices, "health", 18, "Health"),
-    OnboardingBillOption("Gym", Icons.Rounded.FitnessCenter, "gym", 10, "Health")
+    OnboardingBillOption("Electricity", SolarIcons.Bolt, "bolt", 5, "Household"),
+    OnboardingBillOption("Internet", SolarIcons.Wifi, "wifi", 12, "Internet"),
+    OnboardingBillOption("Phone", SolarIcons.Smartphone, "phone", 15, "Internet"),
+    OnboardingBillOption("Rent", SolarIcons.Home, "home", 1, "Household"),
+    OnboardingBillOption("Streaming", SolarIcons.Tv, "tv", 25, "Subscriptions"),
+    OnboardingBillOption("Music", SolarIcons.Music, "music", 26, "Subscriptions"),
+    OnboardingBillOption("Insurance", SolarIcons.MedicalKit, "health", 18, "Health"),
+    OnboardingBillOption("Gym", SolarIcons.Dumbbell, "gym", 10, "Health")
 )
 
 private val setupCardDesignPresets = listOf(
@@ -638,7 +615,7 @@ fun OnboardingFlowScreen(
                     modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Back", tint = ObsidianInk)
+                        SolarIcon(SolarIcons.ChevronLeft, contentDescription = "Back", tint = ObsidianInk, modifier = Modifier.size(20.dp))
                     }
                 }
                 Spacer(Modifier.width(12.dp))
@@ -700,7 +677,7 @@ fun OnboardingFlowScreen(
                                 .background(PositiveGreen),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            SolarIcon(SolarIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -727,7 +704,7 @@ fun OnboardingFlowScreen(
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(opt.icon, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                                        SolarIcon(opt.iconRes, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(10.dp))
                                         Text(name, style = MaterialTheme.typography.titleSmall, color = ObsidianInk, modifier = Modifier.weight(1f))
                                         Text("Due on the ${formatOrdinal(billDueDays[name] ?: opt.defaultDay)}", style = MaterialTheme.typography.bodySmall, color = MutedInk)
@@ -782,7 +759,7 @@ fun OnboardingFlowScreen(
                                     .background(Color(0xFF28B446)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                SolarIcon(SolarIcons.ChatMoney, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             }
                             Spacer(Modifier.width(10.dp))
                             Column {
@@ -869,7 +846,7 @@ fun OnboardingFlowScreen(
                                             style = MaterialTheme.typography.titleSmall,
                                             color = if (selectedCurrency !in listOf("IDR", "USD", "EUR")) Color.White else ObsidianInk
                                         )
-                                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        SolarIcon(SolarIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(16.dp))
                                     }
                                 }
                                 DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
@@ -984,8 +961,8 @@ fun OnboardingFlowScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (selected) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.CheckCircle,
+                                                SolarIcon(
+                                                    iconRes = SolarIcons.CheckCircle,
                                                     contentDescription = null,
                                                     tint = ObsidianInk,
                                                     modifier = Modifier
@@ -994,7 +971,7 @@ fun OnboardingFlowScreen(
                                                 )
                                             }
                                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Icon(opt.icon, contentDescription = opt.name, tint = ObsidianInk, modifier = Modifier.size(22.dp))
+                                                SolarIcon(opt.iconRes, contentDescription = opt.name, tint = ObsidianInk, modifier = Modifier.size(22.dp))
                                                 Spacer(Modifier.height(6.dp))
                                                 Text(opt.name, style = MaterialTheme.typography.labelSmall, color = ObsidianInk, maxLines = 1)
                                             }
@@ -1046,7 +1023,7 @@ fun OnboardingFlowScreen(
                                         .background(SubtleSurface),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(opt.icon, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(20.dp))
+                                    SolarIcon(opt.iconRes, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(20.dp))
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -1128,10 +1105,11 @@ fun OnboardingFlowScreen(
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                    SolarIcon(
+                                        iconRes = if (selected) SolarIcons.CheckCircle else SolarIcons.Circle,
                                         contentDescription = null,
-                                        tint = if (selected) ObsidianInk else MutedInk
+                                        tint = if (selected) ObsidianInk else MutedInk,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Text(label, style = MaterialTheme.typography.bodyLarge, color = ObsidianInk)
@@ -1170,7 +1148,7 @@ fun OnboardingFlowScreen(
                         Spacer(Modifier.height(14.dp))
 
                         LoggingChoiceCard(
-                            icon = Icons.Rounded.ChatBubbleOutline,
+                            iconRes = SolarIcons.ChatMoney,
                             title = "From bank messages",
                             badge = "Premium",
                             subtitle = "Bank alerts and receipts become transactions.",
@@ -1179,7 +1157,7 @@ fun OnboardingFlowScreen(
                         )
                         Spacer(Modifier.height(10.dp))
                         LoggingChoiceCard(
-                            icon = Icons.Rounded.Add,
+                            iconRes = SolarIcons.Add,
                             title = "I'll add them",
                             badge = null,
                             subtitle = "Pull down on Spending, or tap +.",
@@ -1199,7 +1177,7 @@ fun OnboardingFlowScreen(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = PositiveGreen, modifier = Modifier.size(16.dp))
+                                SolarIcon(SolarIcons.Gift, contentDescription = null, tint = PositiveGreen, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Your Premium trial is on", style = MaterialTheme.typography.labelLarge, color = PositiveGreen)
                             }
@@ -1211,26 +1189,26 @@ fun OnboardingFlowScreen(
                         Spacer(Modifier.height(16.dp))
 
                         SummaryRowItem(
-                            icon = Icons.Rounded.CreditCard,
+                            iconRes = SolarIcons.Card,
                             label = previewCard.bankName,
                             value = formatNumber(previewCard.balanceOrLimit)
                         )
                         HorizontalDivider(color = HairlineDivider)
                         val totalBillSum = selectedBillNames.sumOf { billAmounts[it]?.filter { c -> c.isDigit() }?.toLongOrNull() ?: 0L }
                         SummaryRowItem(
-                            icon = Icons.Rounded.DateRange,
+                            iconRes = SolarIcons.Calendar,
                             label = "${selectedBillNames.size} bills a month",
                             value = formatNumber(totalBillSum)
                         )
                         HorizontalDivider(color = HairlineDivider)
                         SummaryRowItem(
-                            icon = Icons.Rounded.Notifications,
+                            iconRes = SolarIcons.Bell,
                             label = "Reminders",
                             value = if (remindersEnabled) "$reminderDays days before" else "Off"
                         )
                         HorizontalDivider(color = HairlineDivider)
                         SummaryRowItem(
-                            icon = Icons.Rounded.ChatBubbleOutline,
+                            iconRes = SolarIcons.ChatMoney,
                             label = "Logging",
                             value = if (loggingMode == "BANK_MESSAGES") "Bank alerts" else "By hand"
                         )
@@ -1324,7 +1302,7 @@ private fun OnboardingWelcomeHero(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.DateRange, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(16.dp))
+                    SolarIcon(SolarIcons.Calendar, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Electricity", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     Spacer(Modifier.width(6.dp))
@@ -1345,7 +1323,7 @@ private fun OnboardingWelcomeHero(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.Restaurant, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(16.dp))
+                    SolarIcon(SolarIcons.Food, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Lunch", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                     Spacer(Modifier.width(8.dp))
@@ -1430,7 +1408,7 @@ private fun OnboardingMiniCardPreview(card: CardEntity, currency: String) {
 
 @Composable
 private fun LoggingChoiceCard(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     badge: String?,
     subtitle: String,
@@ -1455,7 +1433,7 @@ private fun LoggingChoiceCard(
                     .background(Color.White),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(20.dp))
+                SolarIcon(iconRes, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1480,7 +1458,7 @@ private fun LoggingChoiceCard(
 }
 
 @Composable
-private fun SummaryRowItem(icon: ImageVector, label: String, value: String) {
+private fun SummaryRowItem(@DrawableRes iconRes: Int, label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1494,7 +1472,7 @@ private fun SummaryRowItem(icon: ImageVector, label: String, value: String) {
                 .background(SubtleSurface),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+            SolarIcon(iconRes, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = ObsidianInk, modifier = Modifier.weight(1f))

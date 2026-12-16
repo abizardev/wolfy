@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,32 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.TrackChanges
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -69,6 +47,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.AssetEntity
 import com.example.data.local.GoalEntity
 import com.example.ui.components.GuillocheCurrencyBackground
+import com.example.ui.components.SolarIcon
+import com.example.ui.components.SolarIcons
 import com.example.ui.components.colorForCategory
 import com.example.ui.components.currencyDisplayName
 import com.example.ui.components.currencyRateToIdr
@@ -152,7 +132,7 @@ fun AssetsSuiteScreen(
                     ) {
                         Text(subView.label, style = MaterialTheme.typography.displayMedium, color = ObsidianInk)
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Switch view", tint = MutedInk, modifier = Modifier.size(22.dp))
+                        SolarIcon(SolarIcons.ChevronDown, contentDescription = "Switch view", tint = MutedInk, modifier = Modifier.size(22.dp))
                     }
                     DropdownMenu(
                         expanded = subViewMenuOpen,
@@ -160,16 +140,16 @@ fun AssetsSuiteScreen(
                         modifier = Modifier.width(190.dp).background(Color.White)
                     ) {
                         listOf(
-                            Triple(AssetsSubView.ASSETS, "Assets", Icons.Rounded.PieChart),
-                            Triple(AssetsSubView.GOALS, "Goals", Icons.Rounded.TrackChanges),
-                            Triple(AssetsSubView.WEALTH, "Wealth", Icons.AutoMirrored.Rounded.TrendingUp)
-                        ).forEach { (sv, label, icon) ->
+                            Triple(AssetsSubView.ASSETS, "Assets", SolarIcons.PieChart),
+                            Triple(AssetsSubView.GOALS, "Goals", SolarIcons.Target),
+                            Triple(AssetsSubView.WEALTH, "Wealth", SolarIcons.GraphUp)
+                        ).forEach { (sv, label, iconRes) ->
                             DropdownMenuItem(
                                 text = { Text(label, fontWeight = if (subView == sv) FontWeight.Bold else FontWeight.Normal) },
                                 leadingIcon = {
-                                    if (subView == sv) Icon(Icons.Rounded.Check, null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                                    if (subView == sv) SolarIcon(SolarIcons.Check, null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                                 },
-                                trailingIcon = { Icon(icon, null, tint = ObsidianInk, modifier = Modifier.size(18.dp)) },
+                                trailingIcon = { SolarIcon(iconRes, null, tint = ObsidianInk, modifier = Modifier.size(18.dp)) },
                                 onClick = {
                                     onSelectSubView(sv)
                                     subViewMenuOpen = false
@@ -192,7 +172,7 @@ fun AssetsSuiteScreen(
                                         }
                                         Text("$goalFilter  $count", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                                         Spacer(Modifier.width(4.dp))
-                                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                                        SolarIcon(SolarIcons.ChevronDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
                                     }
                                 }
                                 DropdownMenu(expanded = goalFilterMenuOpen, onDismissRequest = { goalFilterMenuOpen = false }) {
@@ -208,7 +188,7 @@ fun AssetsSuiteScreen(
                                 modifier = Modifier.testTag("add_goal_top_button").size(42.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Add goal", tint = ObsidianInk, modifier = Modifier.size(20.dp))
+                                    SolarIcon(SolarIcons.Add, contentDescription = "Add goal", tint = ObsidianInk, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -220,7 +200,7 @@ fun AssetsSuiteScreen(
                                     Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(state.selectedMonthLabel, style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                                         Spacer(Modifier.width(4.dp))
-                                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
+                                        SolarIcon(SolarIcons.ChevronDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(16.dp))
                                     }
                                 }
                                 DropdownMenu(expanded = monthMenuOpen, onDismissRequest = { monthMenuOpen = false }) {
@@ -231,7 +211,7 @@ fun AssetsSuiteScreen(
                             }
                             Surface(shape = CircleShape, color = Color.White, onClick = { onOpenSheet(ActiveSheet.Portfolio) }, modifier = Modifier.size(42.dp)) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.FilterList, contentDescription = "Portfolio", tint = ObsidianInk, modifier = Modifier.size(20.dp))
+                                    SolarIcon(SolarIcons.Filter, contentDescription = "Portfolio", tint = ObsidianInk, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -264,7 +244,7 @@ fun AssetsSuiteScreen(
                                 Text(formatNumber(totalAssets, hide), style = MaterialTheme.typography.displayLarge, color = ObsidianInk)
                                 Surface(shape = CircleShape, color = SubtleSurface, onClick = onToggleHideBalances, modifier = Modifier.size(36.dp)) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(if (hide) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, contentDescription = "Hide balances", tint = MutedInk, modifier = Modifier.size(18.dp))
+                                        SolarIcon(if (hide) SolarIcons.Eye else SolarIcons.EyeClosed, contentDescription = "Hide balances", tint = MutedInk, modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -309,13 +289,13 @@ fun AssetsSuiteScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = Color(0xFFE5A000), modifier = Modifier.size(16.dp))
+                                    SolarIcon(SolarIcons.Bolt, contentDescription = null, tint = Color(0xFFE5A000), modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text("${positiveAssets.size} prices updated today 02:00", style = MaterialTheme.typography.bodySmall, color = MutedInk)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Portfolio", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
-                                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                                    SolarIcon(SolarIcons.ChevronRight, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -335,7 +315,7 @@ fun AssetsSuiteScreen(
                             modifier = Modifier.clickable { onOpenSheet(ActiveSheet.CurrencyRates) }
                         ) {
                             Text("Rates", style = MaterialTheme.typography.bodyMedium, color = MutedInk)
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
+                            SolarIcon(SolarIcons.ChevronRight, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -458,7 +438,7 @@ fun AssetsSuiteScreen(
                                                 .background(col.copy(alpha = 0.14f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(iconForKey(asset.category), contentDescription = null, tint = col, modifier = Modifier.size(19.dp))
+                                            SolarIcon(iconForKey(asset.category), contentDescription = null, tint = col, modifier = Modifier.size(19.dp))
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
@@ -515,7 +495,7 @@ fun AssetsSuiteScreen(
                                 }
                                 Surface(shape = CircleShape, color = SubtleSurface, onClick = onToggleHideBalances, modifier = Modifier.size(34.dp)) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(if (hide) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, contentDescription = null, tint = MutedInk, modifier = Modifier.size(17.dp))
+                                        SolarIcon(if (hide) SolarIcons.Eye else SolarIcons.EyeClosed, contentDescription = null, tint = MutedInk, modifier = Modifier.size(17.dp))
                                     }
                                 }
                             }
@@ -582,7 +562,7 @@ fun AssetsSuiteScreen(
                                                         .background(Color.White.copy(alpha = 0.18f)),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(iconForKey(goal.iconKey), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                                    SolarIcon(iconForKey(goal.iconKey), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                                 }
                                                 Spacer(Modifier.width(12.dp))
                                                 Column {
@@ -647,7 +627,7 @@ fun AssetsSuiteScreen(
                                 }
                                 Surface(shape = CircleShape, color = SubtleSurface, onClick = onToggleHideBalances, modifier = Modifier.size(34.dp)) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(if (hide) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff, contentDescription = null, tint = MutedInk, modifier = Modifier.size(17.dp))
+                                        SolarIcon(if (hide) SolarIcons.Eye else SolarIcons.EyeClosed, contentDescription = null, tint = MutedInk, modifier = Modifier.size(17.dp))
                                     }
                                 }
                             }
@@ -672,14 +652,14 @@ fun AssetsSuiteScreen(
                     val installmentVal = liabilityAssets.filter { it.category == "Installment" }.sumOf { it.value }
 
                     val wealthCards = listOf(
-                        WealthDeckItem("Property", "Non-liquid · 1", formatNumber(propertyVal, hide), "↑ 2.6%", Icons.Rounded.Home, DeckPurple),
-                        WealthDeckItem("Cash & bank", "Liquid · ${state.cards.count { !it.isCreditLike }}", formatNumber(cashAndBankVal, hide), "↑ 16.7%", Icons.Rounded.AccountBalance, DeckEmerald),
-                        WealthDeckItem("Other assets", "Non-liquid", formatNumber(otherAssetsVal, hide), "↑ 2.2%", Icons.Rounded.Inventory2, DeckBronze),
-                        WealthDeckItem("Investments", "Liquid", formatNumber(investmentsVal, hide), "↑ 3.2%", Icons.AutoMirrored.Rounded.TrendingUp, DeckRoyalBlue),
-                        WealthDeckItem("Receivables", "Non-liquid", formatNumber(receivables, hide), "", Icons.Rounded.Group, DeckRust),
-                        WealthDeckItem("Mortgage", "1 item", "-${formatNumber(mortgageVal, hide)}", "", Icons.Rounded.Home, DeckCrimson),
-                        WealthDeckItem("Installment", "1 item", "-${formatNumber(installmentVal, hide)}", "", Icons.Rounded.History, Color(0xFF7D4856)),
-                        WealthDeckItem("Credit cards", "${state.cards.count { it.isCreditLike }} cards", "-${formatNumber(creditCardDebt, hide)}", "", Icons.Rounded.CreditCard, Color(0xFFA66B6B))
+                        WealthDeckItem("Property", "Non-liquid · 1", formatNumber(propertyVal, hide), "↑ 2.6%", SolarIcons.Home, DeckPurple),
+                        WealthDeckItem("Cash & bank", "Liquid · ${state.cards.count { !it.isCreditLike }}", formatNumber(cashAndBankVal, hide), "↑ 16.7%", SolarIcons.Bank, DeckEmerald),
+                        WealthDeckItem("Other assets", "Non-liquid", formatNumber(otherAssetsVal, hide), "↑ 2.2%", SolarIcons.Box, DeckBronze),
+                        WealthDeckItem("Investments", "Liquid", formatNumber(investmentsVal, hide), "↑ 3.2%", SolarIcons.GraphUp, DeckRoyalBlue),
+                        WealthDeckItem("Receivables", "Non-liquid", formatNumber(receivables, hide), "", SolarIcons.UsersGroup, DeckRust),
+                        WealthDeckItem("Mortgage", "1 item", "-${formatNumber(mortgageVal, hide)}", "", SolarIcons.Home, DeckCrimson),
+                        WealthDeckItem("Installment", "1 item", "-${formatNumber(installmentVal, hide)}", "", SolarIcons.History, Color(0xFF7D4856)),
+                        WealthDeckItem("Credit cards", "${state.cards.count { it.isCreditLike }} cards", "-${formatNumber(creditCardDebt, hide)}", "", SolarIcons.Card, Color(0xFFA66B6B))
                     ).filter { it.amount != "0" && it.amount != "-0" }
 
                     if (wealthCards.isNotEmpty()) {
@@ -707,7 +687,7 @@ fun AssetsSuiteScreen(
                                                     .background(Color.White.copy(alpha = 0.18f)),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(w.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                                SolarIcon(w.iconRes, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                             }
                                             Spacer(Modifier.width(12.dp))
                                             Column {
@@ -791,7 +771,7 @@ private data class WealthDeckItem(
     val subtitle: String,
     val amount: String,
     val delta: String,
-    val icon: ImageVector,
+    @DrawableRes val iconRes: Int,
     val color: Color
 )
 
@@ -878,8 +858,8 @@ fun PortfolioSheetContent(
             ) {
                 Text("Portfolio", style = MaterialTheme.typography.displayMedium, color = ObsidianInk)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SheetCircleIcon(Icons.Rounded.TrackChanges, "Goals", Color.White, ObsidianInk, onOpenGoals)
-                    SheetCircleIcon(Icons.Rounded.Refresh, "Refresh prices", Color.White, ObsidianInk, onRefreshPrices)
+                    SheetCircleIcon(SolarIcons.Target, "Goals", Color.White, ObsidianInk, onOpenGoals)
+                    SheetCircleIcon(SolarIcons.Refresh, "Refresh prices", Color.White, ObsidianInk, onRefreshPrices)
                 }
             }
         }
@@ -939,21 +919,21 @@ fun PortfolioSheetContent(
                 Surface(shape = RoundedCornerShape(100.dp), color = Color.White, modifier = Modifier.weight(1f)) {
                     Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Layers, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                            SolarIcon(SolarIcons.Layers, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Account", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                         }
-                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
+                        SolarIcon(SolarIcons.ChevronDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
                     }
                 }
                 Surface(shape = RoundedCornerShape(100.dp), color = Color.White, modifier = Modifier.weight(1f)) {
                     Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.FilterList, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
+                            SolarIcon(SolarIcons.Filter, contentDescription = null, tint = ObsidianInk, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("All", style = MaterialTheme.typography.titleSmall, color = ObsidianInk)
                         }
-                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
+                        SolarIcon(SolarIcons.ChevronDown, contentDescription = null, tint = MutedInk, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -988,7 +968,7 @@ fun PortfolioSheetContent(
                                             .background(Color.White.copy(alpha = 0.18f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(iconForKey(list.first().category), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                        SolarIcon(iconForKey(list.first().category), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     Column {
@@ -1033,7 +1013,7 @@ fun CurrencyRatesSheetContent(onClose: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetCircleIcon(Icons.Rounded.Close, "Close", Color.White, ObsidianInk, onClose)
+            SheetCircleIcon(SolarIcons.Close, "Close", Color.White, ObsidianInk, onClose)
             Text("Exchange Rates (vs IDR)", style = MaterialTheme.typography.titleLarge, color = ObsidianInk)
             Spacer(Modifier.size(44.dp))
         }

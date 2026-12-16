@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.OpenDockMenu
+import com.example.ui.components.QuickActionsSheetContent
 import com.example.ui.components.WorthfulFloatingDockOverlay
 import com.example.ui.screens.AccountSettingsSheetContent
 import com.example.ui.screens.AddAssetSheetContent
@@ -37,7 +38,6 @@ import com.example.ui.screens.AddGoalSheetContent
 import com.example.ui.screens.AddTransactionSheetContent
 import com.example.ui.screens.AppLockOverlayScreen
 import com.example.ui.screens.AppLockSettingsSheetContent
-import com.example.ui.screens.AssetsSuiteScreen
 import com.example.ui.screens.AuthWelcomeScreen
 import com.example.ui.screens.BillsScreen
 import com.example.ui.screens.CardDetailSheetContent
@@ -61,7 +61,6 @@ import com.example.ui.screens.WalletScreen
 import com.example.ui.theme.CanvasBackground
 import com.example.ui.theme.WorthfulTheme
 import com.example.ui.viewmodel.ActiveSheet
-import com.example.ui.viewmodel.AssetsSubView
 import com.example.ui.viewmodel.PrimaryScreen
 import com.example.ui.viewmodel.WorthfulViewModel
 
@@ -160,7 +159,7 @@ fun WorthfulAppRoot(
                 state = state,
                 onSelectMonth = viewModel::setSelectedMonthIndex,
                 onSelectTypeFilter = viewModel::setHistoryTypeFilter,
-                onDismissBankPromo = viewModel::dismissBankPromo,
+                onToggleAutoLogBank = viewModel::setAutoLogBankPayments,
                 onOpenSheet = viewModel::openSheet
             )
             PrimaryScreen.BILLS -> BillsScreen(
@@ -168,23 +167,12 @@ fun WorthfulAppRoot(
                 onToggleCalendarMode = viewModel::setBillsCalendarMode,
                 onToggleHideBalances = viewModel::toggleHideBalances,
                 onToggleBillPaid = viewModel::toggleBillPaid,
-                onAcceptInsight = viewModel::acceptBillInsight,
-                onDismissInsight = viewModel::dismissBillInsight,
-                onOpenSheet = viewModel::openSheet
-            )
-            PrimaryScreen.ASSETS -> AssetsSuiteScreen(
-                state = state,
-                onSelectSubView = viewModel::setAssetsSubView,
-                onSelectMonth = viewModel::setSelectedMonthIndex,
-                onToggleHideBalances = viewModel::toggleHideBalances,
-                onContributeGoal = viewModel::contributeToGoal,
                 onOpenSheet = viewModel::openSheet
             )
             PrimaryScreen.SETTINGS -> SettingsScreen(
                 state = state,
                 onToggleDemoMode = viewModel::enableDemoData,
                 onToggleCardDetails = viewModel::setCardDetailsVisible,
-                onReplayAppTour = viewModel::replayAppTour,
                 onOpenSheet = viewModel::openSheet,
                 onNavigate = viewModel::navigateTo
             )
@@ -207,7 +195,7 @@ fun WorthfulAppRoot(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = if (state.prefs.isDemoMode) 142.dp else 94.dp, start = 16.dp, end = 16.dp)
+                .padding(bottom = 148.dp, start = 16.dp, end = 16.dp)
         )
     }
 
@@ -221,6 +209,10 @@ fun WorthfulAppRoot(
             shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         ) {
             when (activeSheet) {
+                is ActiveSheet.QuickActions -> QuickActionsSheetContent(
+                    onSelectAction = { next -> viewModel.openSheet(next) },
+                    onClose = viewModel::closeSheet
+                )
                 is ActiveSheet.AddTransaction -> AddTransactionSheetContent(
                     cards = state.cards,
                     categories = state.categories,
@@ -302,8 +294,6 @@ fun WorthfulAppRoot(
                     hide = state.prefs.hideBalances,
                     onOpenGoals = {
                         viewModel.closeSheet()
-                        viewModel.setAssetsSubView(AssetsSubView.GOALS)
-                        viewModel.navigateTo(PrimaryScreen.ASSETS)
                     },
                     onRefreshPrices = { viewModel.showMessage("Portfolio prices updated") },
                     onClose = viewModel::closeSheet
