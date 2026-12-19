@@ -1,6 +1,6 @@
 {
-  "name": "Worthful",
-  "description": "Personal finance manager to track cards, spending, bills, assets, savings goals, and net worth in one place.",
+  "name": "Wolfy",
+  "description": "Aplikasi keuangan pribadi untuk mencatat transaksi otomatis dari notifikasi bank dan e-wallet, mengelola kartu, anggaran, dan tagihan.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

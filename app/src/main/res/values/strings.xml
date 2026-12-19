@@ -1,12 +1,14 @@
 <resources>
-    <string name="app_name">Worthful</string>
-    <string name="tagline">Your money, in one place.</string>
-    <string name="demo_data_banner">Demo Data · Your data is safe</string>
-    <string name="turn_off">Turn off</string>
-    <string name="nav_wallet">Wallet</string>
+    <string name="app_name">Wolfy</string>
+    <string name="tagline">Keuanganmu, rapi dalam satu tempat.</string>
+    <string name="demo_data_banner">Data Demo · Datamu aman</string>
+    <string name="turn_off">Matikan</string>
+    <string name="nav_wallet">Beranda</string>
+    <string name="nav_overview">Overview</string>
     <string name="nav_history">History</string>
     <string name="nav_bills">Bills</string>
-    <string name="nav_assets">Assets</string>
-    <string name="nav_overview">Overview</string>
-    <string name="nav_settings">Settings</string>
+    <string name="nav_settings">Profile</string>
+    <string name="notif_listener_label">Wolfy Pembaca Notifikasi Transaksi</string>
+    <string name="notif_channel_tx_prompt_name">Deteksi Transaksi Bank &amp; E-Wallet</string>
+    <string name="notif_channel_tx_prompt_desc">Menampilkan prompt Catat, Tolak, atau Ganti kategori saat ada transaksi masuk atau keluar.</string>
 </resources>
